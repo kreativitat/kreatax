@@ -1,0 +1,42 @@
+# Translation file
+
+#
+# Generic
+#
+
+# Module label 'ModuleKreaTaxName'
+ModuleKreaTaxName = KreaTax
+# Module description 'ModuleKreaTaxDesc'
+ModuleKreaTaxDesc = KreaTax description
+
+#
+# Admin page
+#
+KreaTaxSetup = KreaTax setup
+Settings = Settings
+KreaTaxSetupPage = KreaTax setup page
+NewSection=New section
+KREATAX_MYPARAM1 = My param 1
+KREATAX_MYPARAM1Tooltip = My param 1 tooltip
+KREATAX_MYPARAM2=My param 2
+KREATAX_MYPARAM2Tooltip=My param 2 tooltip
+
+
+#
+# About page
+#
+About = About
+KreaTaxAbout = About KreaTax
+KreaTaxAboutPage = KreaTax about page
+
+#
+# Sample page
+#
+KreaTaxArea = Home KreaTax
+MyPageName = My page name
+
+#
+# Sample widget
+#
+MyWidget = My widget
+MyWidgetDescription = My widget description
