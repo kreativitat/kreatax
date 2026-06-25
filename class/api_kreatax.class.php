@@ -390,6 +390,9 @@ class KreataxApi extends DolibarrApi
 	 */
 	private function canReadSocialCharges($user)
 	{
+		if (!empty($user->admin)) {
+			return true;
+		}
 		if (method_exists($user, 'hasRight') && $user->hasRight('tax', 'charges', 'lire')) {
 			return true;
 		}
@@ -407,6 +410,9 @@ class KreataxApi extends DolibarrApi
 	 */
 	private function canCreateSocialCharges($user)
 	{
+		if (!empty($user->admin)) {
+			return true;
+		}
 		if (method_exists($user, 'hasRight') && $user->hasRight('tax', 'charges', 'creer')) {
 			return true;
 		}

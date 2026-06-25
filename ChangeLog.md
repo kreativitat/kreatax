@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.7.2] - 2026-06-25
+
+### Fixed
+- Allowed Dolibarr admin API users to read and create KreaTax social-charge metadata when resolving tax voucher defaults.
+
 ## [1.7.1] - 2026-06-25
 
 ### Fixed
