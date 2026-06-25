@@ -1,6 +1,6 @@
 <?php
 /* Copyright (C) 2004-2017 Laurent Destailleur  <eldy@users.sourceforge.net>
- * Copyright (C) 2026		Marcelo Marinho de Araujo	<mail@kreativitat.com>
+ * Copyright (C) 2026       Kreativität Works <mail@kreativitat.com>
  * Copyright (C) 2024       Frédéric France         <frederic.france@free.fr>
  *
  * This program is free software: you can redistribute it and/or modify

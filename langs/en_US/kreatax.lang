@@ -1,42 +1,143 @@
-# Translation file
+# KreaTax English translations
 
-#
-# Generic
-#
+ModuleKreaTaxName=KreaTax
+ModuleKreaTaxDesc=Portuguese supplier withholding tax management
+KreaTaxDescription=Portuguese supplier withholding tax management
+KreaTaxDescriptionLong=Creates and accounts Portuguese IRS/IRC withholding records for supplier invoices without changing invoice VAT or legal totals.
 
-# Module label 'ModuleKreaTaxName'
-ModuleKreaTaxName = KreaTax
-# Module description 'ModuleKreaTaxDesc'
-ModuleKreaTaxDesc = KreaTax description
+KreaTaxSetup=KreaTax setup
+KreaTaxWithholding=Withholding Tax
+KreaTaxWithholdings=Withholdings
+KreaTaxWithholdingRule=Withholding rule
+KreaTaxApplyWithholding=Apply withholding
+KreaTaxTaxType=Tax type
+KreaTaxRate=Rate
+KreaTaxBasePercent=Base %
+KreaTaxTaxableBase=Taxable base
+KreaTaxWithheldAmount=Withheld amount
+KreaTaxNetPayable=Net payable
+KreaTaxInvoiceLegalTotal=Invoice legal total
+KreaTaxStatus=Status
+KreaTaxStatusDraft=Pending
+KreaTaxStatusValidated=Validated
+KreaTaxStatusAccounted=Accounted
+KreaTaxStatusCanceled=Canceled
+KreaTaxSource=Source
+KreaTaxSourceAutoCreate=Inserted automatically
+KreaTaxSourceManual=Manual
+KreaTaxSourceImported=Imported
+KreaTaxManualOverride=Manually overridden
+KreaTaxLegalReference=Legal reference
+KreaTaxNoAutomaticRuleMatched=No automatic withholding rule matched this supplier invoice.
+KreaTaxOpenRecord=Open KreaTax record
+KreaTaxPaymentGuidance=KreaTax payment guidance
+KreaTaxSuggestedBankPayment=Suggested bank payment
+KreaTaxSupplierPaymentNetHelp=KreaTax adjusted the supplier payment form to use the net payable amount. The supplier invoice legal total remains unchanged.
+KreaTaxPaymentNetFormula=KreaTax net payment
+KreaTaxLegalRemainder=Legal remainder
+KreaTaxBankPaymentAmount=Bank payment amount
+KreaTaxAccountingGenerated=Accounting generated
+KreaTaxRetentionSettlement=Retention settlement
+KreaTaxRetentionSettlementToCreate=Retention settlement to create
+KreaTaxRetentionSettlementAmount=Retention settlement amount
+KreaTaxSettlementStatus=Settlement status
+KreaTaxSettlementPending=Pending
+KreaTaxRetentionSettlementCreated=Retention settlement created
+KreaTaxRetentionSettlementCanceled=Retention settlement canceled
+KreaTaxExpectedRealBankPayment=Expected real bank payment
+KreaTaxRealBankPayments=Real bank payments
+KreaTaxLinkedRealPayment=Linked real payment
+KreaTaxCreateRetentionSettlementNow=Create retention settlement now
+KreaTaxCancelRetentionSettlement=Cancel retention settlement
+KreaTaxRecalculated=Withholding recalculated
+KreaTaxRecalculate=Recalculate
+KreaTaxGenerateAccounting=Generate accounting
+KreaTaxSupplierNIF=Supplier NIF
+KreaTaxAccountingConfigRequired=IRS account, IRC account, and journal code are required before enabling automatic accounting generation.
+KreaTaxManualOverrideDisabled=Manual withholding amount override is disabled in KreaTax setup.
+KreaTaxSupplierWithholdingApplies=KreaTax withholding applies
+KreaTaxSupplierDefaultRuleCode=KreaTax default withholding rule code
+KreaTaxServiceWithholdingEligible=KreaTax withholding eligible service
+KreaTaxServiceRuleCode=KreaTax withholding rule code
+KreaTaxEligibilityHelp=Enable KreaTax on the supplier and on each service/product that must contribute to withholding base.
 
-#
-# Admin page
-#
-KreaTaxSetup = KreaTax setup
-Settings = Settings
-KreaTaxSetupPage = KreaTax setup page
-NewSection=New section
-KREATAX_MYPARAM1 = My param 1
-KREATAX_MYPARAM1Tooltip = My param 1 tooltip
-KREATAX_MYPARAM2=My param 2
-KREATAX_MYPARAM2Tooltip=My param 2 tooltip
+KREATAX_ACCOUNT_IRS_SUPPLIER=IRS withholding liability account
+KREATAX_ACCOUNT_IRC_SUPPLIER=IRC withholding liability account
+KREATAX_JOURNAL_CODE=Withholding journal code
+KREATAX_AUTO_CREATE_RETENTION_SETTLEMENT_ON_PAYMENT=Automatically create retention settlement on supplier payment
+KREATAX_RETENTION_PAYMENT_MODE_CODE=Retention settlement payment mode code
+KREATAX_AUTO_CREATE_ACCOUNTING_ON_PAYMENT=Automatically create withholding accounting on payment
+KREATAX_AUTO_CLOSE_NET_SETTLED_SUPPLIER_INVOICE=Automatically close supplier invoices settled by net payment plus withholding
+KREATAX_ALLOW_NET_SETTLEMENT_WITHOUT_ACCOUNTING=Allow commercial settlement without generated withholding accounting
+KREATAX_DEBUG_PAYMENT_REWRITE=Debug supplier payment rewrite decisions
+KREATAX_DEBUG_RETENTION_SETTLEMENT=Debug retention settlement diagnostics
+KREATAX_ALLOW_MANUAL_AMOUNT_OVERRIDE=Allow manual amount override
+KREATAX_DEFAULT_BASE_PERCENT=Default taxable base %
+KREATAX_DEFAULT_RULE_IRS=Default IRS rule code
+KREATAX_DEFAULT_RULE_IRC=Default IRC rule code
+KREATAX_AUTO_INSERT_ON_SUPPLIER_INVOICE_CREATE=Insert withholding on supplier invoice creation
+KREATAX_AUTO_INSERT_DEFAULT_ENABLED=Enable default automatic insertion
+KREATAX_AUTO_INSERT_RECALCULATE_ON_VALIDATE=Recalculate on supplier invoice validation
 
-
-#
-# About page
-#
-About = About
-KreaTaxAbout = About KreaTax
-KreaTaxAboutPage = KreaTax about page
-
-#
-# Sample page
-#
-KreaTaxArea = Home KreaTax
-MyPageName = My page name
-
-#
-# Sample widget
-#
-MyWidget = My widget
-MyWidgetDescription = My widget description
+About=About
+KreaTaxAbout=About KreaTax
+KreaTaxAboutPage=KreaTax manages Portuguese IRS/IRC supplier withholding records.
+KreaTaxArea=KreaTax
+KreaTaxSetupPage=KreaTax setup page
+KreaTaxNoRecordYet=No KreaTax withholding record exists yet for this supplier invoice.
+KreaTaxCreateOrRecalculate=Create or recalculate withholding
+KreaTaxCalculationStatus=Calculation status
+KreaTaxLifecycleStatus=Lifecycle status
+KreaTaxSupplierWithholdingEnabled=Supplier withholding enabled
+KreaTaxTaxpayerType=Taxpayer type
+KreaTaxDefaultTaxType=Default tax type
+KreaTaxDefaultRule=Default withholding rule
+KreaTaxSupplierDispensed=Supplier dispensed
+KreaTaxDispensationReason=Dispensation reason
+KreaTaxDispensationLegalReference=Dispensation legal reference
+KreaTaxDispensationValidFrom=Dispensation valid from
+KreaTaxDispensationValidTo=Dispensation valid to
+KreaTaxHasDispensation=Has dispensation
+KreaTaxArticle101BSmallTaxpayer=Article 101-B small taxpayer declaration
+KreaTaxArticle53CivaDeclaration=Article 53 CIVA threshold declaration
+KreaTaxForceWithholding=Force withholding
+KreaTaxEligibleHT=Eligible HT
+KreaTaxInvoiceHT=Invoice HT
+KreaTaxInvoiceVAT=Invoice VAT
+KreaTaxMessage=Message
+KreaTaxLineHT=Line HT
+KreaTaxExclusionReason=Exclusion reason
+KreaTaxSupplierProfile=KreaTax supplier profile
+KreaTaxProductProfile=KreaTax product/service profile
+KreaTaxNoSupplierProfile=No KreaTax supplier profile exists for this third party.
+KreaTaxNoProductProfile=No KreaTax product/service profile exists for this product/service.
+KreaTaxEditProfile=Edit KreaTax profile
+KreaTaxProfileActive=Profile active
+KreaTaxRetentionTaxType=Retention tax type
+KreaTaxRetentionRate=Retention rate
+KreaTaxInvalidRetentionRate=Retention rate must be greater than 0 and less than or equal to 100.
+KreaTaxProductWithholdingApplicable=Product/service withholding applicable
+KreaTaxWithholdingCategory=Withholding category
+KreaTaxTaxableBasePercent=Taxable base percent
+KreaTaxRules=Withholding rules
+KreaTaxRule=Withholding rule
+KreaTaxIncomeCategory=Income category
+KreaTaxAppliesToTaxpayerType=Applies to taxpayer type
+KreaTaxAppliesToProductCategory=Applies to product category
+KreaTaxFinalWithholding=Final/liberatory withholding
+KreaTaxAllowBelow25Dispense=Allow below-25 dispense
+KreaTaxAutoApply=Auto apply
+KreaTaxPriority=Priority
+KreaTaxOnlyPendingReview=Only pending review
+KreaTaxInvalidMissingProfileBehavior=Invalid missing product/service profile behavior.
+KreaTaxMissingBehaviorExclude=Exclude line
+KreaTaxMissingBehaviorUseSupplierDefault=Use supplier default rule
+KreaTaxMissingBehaviorRequireManualReview=Require manual review
+KREATAX_REQUIRE_SUPPLIER_PROFILE=Require supplier profile before withholding
+KREATAX_REQUIRE_PRODUCT_PROFILE=Require product/service profile before withholding
+KREATAX_PRODUCT_PROFILE_MISSING_BEHAVIOR=Missing product/service profile behavior
+KREATAX_SIMPLE_SUPPLIER_RATE_MODE=Use simplified supplier retention rate
+KREATAX_SIMPLE_APPLY_SERVICES_ONLY=Apply retention only to services/free-text lines
+KREATAX_APPLY_BELOW_25_DISPENSE=Apply below-25 EUR dispense when eligible
+KREATAX_BLOCK_VALIDATION_IF_REVIEW=Block validation when KreaTax requires review
+KREATAX_DEFAULT_EMPTY_INVOICE_STATUS=Default status for invoices created before lines exist
