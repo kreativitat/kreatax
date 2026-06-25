@@ -56,7 +56,7 @@ class KreataxApi extends DolibarrApi
 	{
 		global $conf, $user;
 
-		if (empty($user->rights->tax->charges->creer)) {
+		if (!$this->canCreateSocialCharges($user)) {
 			throw new RestException(403, 'Not allowed to create social charges');
 		}
 		if (!is_array($request_data)) {
@@ -137,7 +137,7 @@ class KreataxApi extends DolibarrApi
 	{
 		global $conf, $user;
 
-		if (empty($user->rights->tax->charges->lire)) {
+		if (!$this->canReadSocialCharges($user)) {
 			throw new RestException(403, 'Not allowed to read social charge metadata');
 		}
 
@@ -380,6 +380,37 @@ class KreataxApi extends DolibarrApi
 			}
 		}
 		return !empty($bankAccounts[0]['id']) ? (int) $bankAccounts[0]['id'] : 0;
+	}
+
+	/**
+	 * Return whether current API user can read social charges.
+	 *
+	 * @param User $user API user
+	 * @return bool
+	 */
+	private function canReadSocialCharges($user)
+	{
+		if (method_exists($user, 'hasRight') && $user->hasRight('tax', 'charges', 'lire')) {
+			return true;
+		}
+		if (!empty($user->rights->tax->charges->lire)) {
+			return true;
+		}
+		return $this->canCreateSocialCharges($user);
+	}
+
+	/**
+	 * Return whether current API user can create social charges.
+	 *
+	 * @param User $user API user
+	 * @return bool
+	 */
+	private function canCreateSocialCharges($user)
+	{
+		if (method_exists($user, 'hasRight') && $user->hasRight('tax', 'charges', 'creer')) {
+			return true;
+		}
+		return !empty($user->rights->tax->charges->creer);
 	}
 
 	/**

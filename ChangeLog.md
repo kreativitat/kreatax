@@ -7,6 +7,7 @@
 
 ### Changed
 - Extended social charge type resolution with voucher template aliases so API-created tax vouchers use the same dictionary rows available in Dolibarr's social charge UI.
+- Changed tax metadata permission checks to use Dolibarr's `User::hasRight()` API with create-permission fallback.
 
 ## [1.6.0] - 2026-06-25
 
