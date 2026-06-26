@@ -55,6 +55,10 @@ class ActionsKreatax extends CommonHookActions
 	 */
 	public function doActions($parameters, &$object, &$action, $hookmanager)
 	{
+		if (!$this->isRetentionFeatureEnabled()) {
+			return 0;
+		}
+
 		$this->clearStaleSupplierInvoiceConfirmEditAction($object, $action);
 
 		if ($action !== 'add_paiement' && !($action === 'confirm_paiement' && GETPOST('confirm', 'alpha') === 'yes')) {
@@ -98,6 +102,9 @@ class ActionsKreatax extends CommonHookActions
 	 */
 	public function createPayment($parameters, &$object, &$action, $hookmanager)
 	{
+		if (!$this->isRetentionFeatureEnabled()) {
+			return 0;
+		}
 		if ($action !== 'CLOSEPAIDSUPPLIERINVOICE') {
 			return 0;
 		}
@@ -119,6 +126,10 @@ class ActionsKreatax extends CommonHookActions
 	public function formObjectOptions($parameters, &$object, &$action, $hookmanager)
 	{
 		global $langs, $user;
+
+		if (!$this->isRetentionFeatureEnabled()) {
+			return 0;
+		}
 
 		$this->clearStaleSupplierInvoiceConfirmEditAction($object, $action, true);
 
@@ -150,6 +161,10 @@ class ActionsKreatax extends CommonHookActions
 	public function paymentsupplierinvoices($parameters, &$object, &$action, $hookmanager)
 	{
 		global $langs;
+
+		if (!$this->isRetentionFeatureEnabled()) {
+			return 0;
+		}
 
 		if ($action === 'add_paiement') {
 			return 0;
@@ -184,6 +199,9 @@ class ActionsKreatax extends CommonHookActions
 	public function getSupplierPaymentAdjustmentRowsForInvoices($invoiceIds)
 	{
 		$rows = array();
+		if (!$this->isRetentionFeatureEnabled()) {
+			return $rows;
+		}
 		if (!is_array($invoiceIds)) {
 			return $rows;
 		}
@@ -807,6 +825,11 @@ class ActionsKreatax extends CommonHookActions
 			$context = $parameters['currentcontext'];
 		}
 		return $context !== '' ? explode(':', $context) : array();
+	}
+
+	private function isRetentionFeatureEnabled()
+	{
+		return !getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) && (bool) getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0);
 	}
 
 	private function statusLabel($status)

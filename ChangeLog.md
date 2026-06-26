@@ -1,5 +1,58 @@
 # KreaTax ChangeLog
 
+## [1.8.4] - 2026-06-26
+
+### Fixed
+- Added an explicit retention-disabled guard and replaced the generic AJAX toggle with deterministic setup actions so supplier invoice validation cannot run the retention review workflow when retention is off.
+
+## [1.8.3] - 2026-06-26
+
+### Fixed
+- Preserved the retention feature state across module reloads by removing it from activation-created constants and treating a missing retention constant as disabled instead of enabled.
+
+## [1.8.2] - 2026-06-26
+
+### Fixed
+- Hid retention-dependent setup rows and their Save button when retention is disabled, while keeping the on/off switch visible and restoring the editable options when retention is re-enabled.
+
+## [1.8.1] - 2026-06-26
+
+### Fixed
+- Replaced the retention setup yes/no field with Dolibarr's native on/off switch and stored disabled retention as `0` instead of deleting the constant, preventing the default enabled value from reactivating retention.
+
+## [1.8.0] - 2026-06-26
+
+### Added
+- Added an entity-scoped KreaTax retention feature toggle that keeps the module and social-charge API available while disabling supplier withholding automation, retention menus, tabs, direct retention pages, and payment adjustments.
+
+### Changed
+- Disabled and greyed retention setup fields when retention is turned off, preserving existing configuration values for reactivation.
+
+## [1.7.7] - 2026-06-25
+
+### Changed
+- Moved KreaTax social-charge API authorization to Dolibarr's native admin REST access gate and removed the duplicate create permission check that could not reliably see the Restler user.
+
+## [1.7.6] - 2026-06-25
+
+### Changed
+- Removed the redundant in-method permission gate from the read-only social-charge defaults endpoint while keeping Dolibarr REST authentication and social-charge creation permissions enforced.
+
+## [1.7.5] - 2026-06-25
+
+### Fixed
+- Added a Dolibarr API-key user resolver for KreaTax social-charge endpoints when Restler user globals are not available inside the custom API class.
+
+## [1.7.4] - 2026-06-25
+
+### Fixed
+- Allowed the KreaTax metadata API to authorize through Dolibarr's authenticated REST role and authenticated read-only API context.
+
+## [1.7.3] - 2026-06-25
+
+### Fixed
+- Resolved KreaTax social-charge API permissions against Dolibarr's authenticated REST user instead of relying only on the global page user.
+
 ## [1.7.2] - 2026-06-25
 
 ### Fixed

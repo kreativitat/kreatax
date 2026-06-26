@@ -30,6 +30,9 @@ $langs->loadLangs(array('kreatax@kreatax', 'bills'));
 if (!$user->hasRight('kreatax', 'withholding', 'read')) {
 	accessforbidden();
 }
+if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+	accessforbidden($langs->trans('KreaTaxRetentionDisabled'));
+}
 
 $id = GETPOSTINT('id');
 $fkFactureFourn = GETPOSTINT('fk_facture_fourn');

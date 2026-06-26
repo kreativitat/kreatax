@@ -19,12 +19,13 @@ use Luracast\Restler\RestException;
 
 require_once DOL_DOCUMENT_ROOT.'/api/class/api.class.php';
 require_once DOL_DOCUMENT_ROOT.'/compta/sociales/class/chargesociales.class.php';
+require_once DOL_DOCUMENT_ROOT.'/user/class/user.class.php';
 
 /**
  * API class for KreaTax social charge operations.
  *
  * @access protected
- * @class  DolibarrApiAccess {@requires user,external}
+ * @class  DolibarrApiAccess {@requires admin}
  */
 class KreataxApi extends DolibarrApi
 {
@@ -54,10 +55,11 @@ class KreataxApi extends DolibarrApi
 	 */
 	public function createSocialCharge($request_data = null)
 	{
-		global $conf, $user;
+		global $conf;
 
-		if (!$this->canCreateSocialCharges($user)) {
-			throw new RestException(403, 'Not allowed to create social charges');
+		$user = $this->getApiUser();
+		if (empty($user)) {
+			throw new RestException(403, 'Authenticated API user is required to create social charges');
 		}
 		if (!is_array($request_data)) {
 			throw new RestException(400, 'Invalid JSON payload');
@@ -135,11 +137,7 @@ class KreataxApi extends DolibarrApi
 	 */
 	public function getSocialChargeDefaults($type_code = '', $company_vat = '', $accountid = 0, $payment_mode_id = 0)
 	{
-		global $conf, $user;
-
-		if (!$this->canReadSocialCharges($user)) {
-			throw new RestException(403, 'Not allowed to read social charge metadata');
-		}
+		global $conf;
 
 		$typeCode = trim((string) $type_code);
 		$type = $this->resolveSocialChargeTypeData($typeCode);
@@ -390,6 +388,15 @@ class KreataxApi extends DolibarrApi
 	 */
 	private function canReadSocialCharges($user)
 	{
+		if ($this->isAdminApiRole()) {
+			return true;
+		}
+		if (empty($user)) {
+			return false;
+		}
+		if ($this->isAuthenticatedApiUser()) {
+			return true;
+		}
 		if (!empty($user->admin)) {
 			return true;
 		}
@@ -410,6 +417,12 @@ class KreataxApi extends DolibarrApi
 	 */
 	private function canCreateSocialCharges($user)
 	{
+		if ($this->isAdminApiRole()) {
+			return true;
+		}
+		if (empty($user)) {
+			return false;
+		}
 		if (!empty($user->admin)) {
 			return true;
 		}
@@ -417,6 +430,102 @@ class KreataxApi extends DolibarrApi
 			return true;
 		}
 		return !empty($user->rights->tax->charges->creer);
+	}
+
+	/**
+	 * Return whether the current request is authenticated as a Dolibarr API admin.
+	 *
+	 * @return bool
+	 */
+	private function isAdminApiRole()
+	{
+		return class_exists('DolibarrApiAccess') && DolibarrApiAccess::$role === 'admin';
+	}
+
+	/**
+	 * Return whether Dolibarr REST authentication resolved a user for this request.
+	 *
+	 * @return bool
+	 */
+	private function isAuthenticatedApiUser()
+	{
+		return class_exists('DolibarrApiAccess') && !empty(DolibarrApiAccess::$user);
+	}
+
+	/**
+	 * Return the authenticated Dolibarr REST user.
+	 *
+	 * @return User|null
+	 */
+	private function getApiUser()
+	{
+		if ($this->isAuthenticatedApiUser()) {
+			return DolibarrApiAccess::$user;
+		}
+
+		global $user;
+		if (!empty($user)) {
+			return $user;
+		}
+
+		return $this->fetchUserFromApiKey();
+	}
+
+	/**
+	 * Resolve the request user from DOLAPIKEY when Restler globals are unavailable.
+	 *
+	 * @return User|null
+	 */
+	private function fetchUserFromApiKey()
+	{
+		$apiKey = $this->getRequestApiKey();
+		if ($apiKey === '' || preg_match('/^dolcrypt:/i', $apiKey)) {
+			return null;
+		}
+
+		$sql = "SELECT u.rowid";
+		$sql .= " FROM ".MAIN_DB_PREFIX."user as u";
+		$sql .= " WHERE u.api_key = '".$this->db->escape($apiKey)."'";
+		$sql .= " OR u.api_key = '".$this->db->escape(dolEncrypt($apiKey, '', '', 'dolibarr'))."'";
+		$sql .= " LIMIT 2";
+
+		$result = $this->db->query($sql);
+		if (!$result || $this->db->num_rows($result) !== 1) {
+			return null;
+		}
+
+		$obj = $this->db->fetch_object($result);
+		$apiUser = new User($this->db);
+		if ($apiUser->fetch((int) $obj->rowid) <= 0 || $apiUser->status != User::STATUS_ENABLED) {
+			return null;
+		}
+
+		$apiUser->loadRights();
+		return $apiUser;
+	}
+
+	/**
+	 * Return API key from current REST request.
+	 *
+	 * @return string
+	 */
+	private function getRequestApiKey()
+	{
+		$apiKey = '';
+		if (isset($_GET['api_key'])) {
+			$apiKey = $_GET['api_key'];
+		}
+		if (isset($_GET['DOLAPIKEY'])) {
+			$apiKey = $_GET['DOLAPIKEY'];
+		}
+		if (isset($_SERVER['HTTP_DOLAPIKEY'])) {
+			$apiKey = $_SERVER['HTTP_DOLAPIKEY'];
+		} elseif ($apiKey === '' && function_exists('getallheaders')) {
+			$headers = getallheaders();
+			$apiKey = preg_replace('/^Bearer\s+/i', '', empty($headers['Authorization']) ? '' : $headers['Authorization']);
+		}
+
+		return dol_string_nounprintableascii((string) $apiKey, 1);
 	}
 
 	/**

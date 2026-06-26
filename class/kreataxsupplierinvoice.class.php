@@ -113,6 +113,9 @@ class KreaTaxSupplierInvoice extends CommonObject
 	 */
 	public function createFromSupplierInvoice($invoice, User $user, $source = 'auto_create')
 	{
+		if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+			return 0;
+		}
 		return $this->recalculateFromSupplierInvoice($invoice, $user, array('source' => $source, 'create_if_missing' => 1));
 	}
 
@@ -127,6 +130,10 @@ class KreaTaxSupplierInvoice extends CommonObject
 	public function recalculateFromSupplierInvoice($invoice, User $user, $options = array())
 	{
 		global $conf;
+
+		if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+			return 0;
+		}
 
 		if (empty($invoice->id)) {
 			$this->errors[] = 'Supplier invoice id is required';

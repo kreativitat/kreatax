@@ -62,7 +62,7 @@ class modKreaTax extends DolibarrModules
 		$this->descriptionlong = 'KreaTaxDescriptionLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
-		$this->version = '1.7.2';
+		$this->version = '1.8.4';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'fa-percent';
 
@@ -136,7 +136,7 @@ class modKreaTax extends DolibarrModules
 		}
 
 		$this->tabs = array(
-			'supplier_invoice:+kreatax:KreaTaxWithholding:kreatax@kreatax:$user->hasRight("kreatax", "withholding", "read"):/custom/kreatax/card.php?fk_facture_fourn=__ID__',
+			'supplier_invoice:+kreatax:KreaTaxWithholding:kreatax@kreatax:!getDolGlobalInt("KREATAX_RETENTION_DISABLED", 0) && getDolGlobalInt("KREATAX_RETENTION_ENABLED", 0) && $user->hasRight("kreatax", "withholding", "read"):/custom/kreatax/card.php?fk_facture_fourn=__ID__',
 		);
 
 		$this->dictionaries = array();
@@ -169,7 +169,7 @@ class modKreaTax extends DolibarrModules
 			'url' => '/custom/kreatax/list.php',
 			'langs' => 'kreatax@kreatax',
 			'position' => 1000,
-			'enabled' => 'isModEnabled("kreatax")',
+			'enabled' => 'isModEnabled("kreatax") && !getDolGlobalInt("KREATAX_RETENTION_DISABLED", 0) && getDolGlobalInt("KREATAX_RETENTION_ENABLED", 0)',
 			'perms' => '$user->hasRight("kreatax", "withholding", "read")',
 			'target' => '',
 			'user' => 0,
@@ -183,7 +183,7 @@ class modKreaTax extends DolibarrModules
 			'url' => '/custom/kreatax/list.php',
 			'langs' => 'kreatax@kreatax',
 			'position' => 1001,
-			'enabled' => 'isModEnabled("kreatax")',
+			'enabled' => 'isModEnabled("kreatax") && !getDolGlobalInt("KREATAX_RETENTION_DISABLED", 0) && getDolGlobalInt("KREATAX_RETENTION_ENABLED", 0)',
 			'perms' => '$user->hasRight("kreatax", "withholding", "read")',
 			'target' => '',
 			'user' => 0,
@@ -197,7 +197,7 @@ class modKreaTax extends DolibarrModules
 			'url' => '/custom/kreatax/rulelist.php',
 			'langs' => 'kreatax@kreatax',
 			'position' => 1002,
-			'enabled' => 'isModEnabled("kreatax")',
+			'enabled' => 'isModEnabled("kreatax") && !getDolGlobalInt("KREATAX_RETENTION_DISABLED", 0) && getDolGlobalInt("KREATAX_RETENTION_ENABLED", 0)',
 			'perms' => '$user->hasRight("kreatax", "setup", "admin") || $user->hasRight("kreatax", "withholding", "write")',
 			'target' => '',
 			'user' => 0,

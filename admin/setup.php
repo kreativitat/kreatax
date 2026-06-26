@@ -87,14 +87,32 @@ $stringDefaults = array(
 	'KREATAX_RETENTION_PAYMENT_MODE_CODE' => 'KREATAX_RETENTION',
 );
 
+$retentionEnabled = !getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) && getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0);
+
+if ($action === 'enable_retention' || $action === 'disable_retention') {
+	if (empty($_SESSION['newtoken']) || $token !== $_SESSION['newtoken']) {
+		accessforbidden('Bad token');
+	}
+	$value = ($action === 'enable_retention') ? 1 : 0;
+	$resultEnabled = dolibarr_set_const($db, 'KREATAX_RETENTION_ENABLED', $value, 'chaine', 0, '', $conf->entity);
+	$resultDisabled = dolibarr_set_const($db, 'KREATAX_RETENTION_DISABLED', $value ? 0 : 1, 'chaine', 0, '', $conf->entity);
+	if ($resultEnabled <= 0 || $resultDisabled <= 0) {
+		setEventMessages($db->lasterror(), null, 'errors');
+	} else {
+		setEventMessages($langs->trans('SetupSaved'), null, 'mesgs');
+	}
+	$retentionEnabled = (bool) $value;
+}
+
 if ($action === 'update') {
 	if (empty($_SESSION['newtoken']) || $token !== $_SESSION['newtoken']) {
 		accessforbidden('Bad token');
 	}
 
 	$error = 0;
-	$requiresAccountingConfig = GETPOSTINT('KREATAX_AUTO_CREATE_ACCOUNTING_ON_PAYMENT')
-		|| (GETPOSTINT('KREATAX_AUTO_CREATE_RETENTION_SETTLEMENT_ON_PAYMENT') && !GETPOSTINT('KREATAX_ALLOW_NET_SETTLEMENT_WITHOUT_ACCOUNTING'));
+	$requiresAccountingConfig = $retentionEnabled && (GETPOSTINT('KREATAX_AUTO_CREATE_ACCOUNTING_ON_PAYMENT')
+		|| (GETPOSTINT('KREATAX_AUTO_CREATE_RETENTION_SETTLEMENT_ON_PAYMENT') && !GETPOSTINT('KREATAX_ALLOW_NET_SETTLEMENT_WITHOUT_ACCOUNTING')));
+	$requiresAccountingConfig = (bool) $requiresAccountingConfig;
 	if ($requiresAccountingConfig
 		&& (GETPOST('KREATAX_ACCOUNT_IRS_SUPPLIER', 'alphanohtml') === ''
 			|| GETPOST('KREATAX_ACCOUNT_IRC_SUPPLIER', 'alphanohtml') === ''
@@ -104,6 +122,9 @@ if ($action === 'update') {
 	}
 	if (!$error) {
 		foreach ($constants as $name => $type) {
+			if (!$retentionEnabled) {
+				continue;
+			}
 			$value = ($type === 'yesno') ? GETPOSTINT($name) : GETPOST($name, 'alphanohtml');
 			if ($type !== 'yesno' && $value === '') {
 				$result = dolibarr_del_const($db, $name, $conf->entity);
@@ -134,21 +155,29 @@ print '<input type="hidden" name="token" value="'.newToken().'">';
 print '<input type="hidden" name="action" value="update">';
 print '<table class="noborder centpercent">';
 print '<tr class="liste_titre"><td>'.$langs->trans('Parameter').'</td><td>'.$langs->trans('Value').'</td></tr>';
+print '<tr class="oddeven" id="kreatax_retention_toggle_row"><td>'.$langs->trans('KREATAX_RETENTION_ENABLED').'</td><td>';
+if ($retentionEnabled) {
+	print '<a class="reposition" href="'.$_SERVER['PHP_SELF'].'?action=disable_retention&token='.newToken().'">'.img_picto($langs->trans('Enabled'), 'switch_on').'</a>';
+} else {
+	print '<a class="reposition" href="'.$_SERVER['PHP_SELF'].'?action=enable_retention&token='.newToken().'">'.img_picto($langs->trans('Disabled'), 'switch_off').'</a>';
+}
+print '</td></tr>';
 
 foreach ($constants as $name => $type) {
-	print '<tr class="oddeven"><td>'.$langs->trans($name).'</td><td>';
+	$isRetentionSettingDisabled = !$retentionEnabled;
+	print '<tr class="oddeven kreatax-retention-setting'.($isRetentionSettingDisabled ? ' opacitymedium' : '').'"'.($isRetentionSettingDisabled ? ' style="display: none;"' : '').'><td>'.$langs->trans($name).'</td><td>';
 	if ($type === 'yesno') {
 		$default = array_key_exists($name, $yesNoDefaults) ? $yesNoDefaults[$name] : 0;
-		print $form->selectyesno($name, getDolGlobalInt($name, $default), 1);
+		print $form->selectyesno($name, getDolGlobalInt($name, $default), 1, $isRetentionSettingDisabled);
 	} else {
 		$default = array_key_exists($name, $stringDefaults) ? $stringDefaults[$name] : '';
-		print '<input class="flat minwidth300" type="text" name="'.$name.'" value="'.dol_escape_htmltag(getDolGlobalString($name, $default)).'">';
+		print '<input class="flat minwidth300" type="text" name="'.$name.'" value="'.dol_escape_htmltag(getDolGlobalString($name, $default)).'"'.($isRetentionSettingDisabled ? ' disabled="disabled"' : '').'>';
 	}
 	print '</td></tr>';
 }
 
 print '</table>';
-print '<div class="center"><input type="submit" class="button button-save" value="'.$langs->trans('Save').'"></div>';
+print '<div id="kreatax_retention_save_block" class="center"'.(!$retentionEnabled ? ' style="display: none;"' : '').'><input type="submit" class="button button-save" value="'.$langs->trans('Save').'"></div>';
 print '</form>';
 
 print dol_get_fiche_end();

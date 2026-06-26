@@ -60,6 +60,14 @@ if (!isModEnabled('kreatax')) {
 	print json_encode(array('error' => 'KreaTax module is not enabled'));
 	exit;
 }
+if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+	print json_encode(array(
+		'rows' => array(),
+		'help' => '',
+		'labels' => array(),
+	));
+	exit;
+}
 
 if ($user->socid > 0) {
 	http_response_code(403);

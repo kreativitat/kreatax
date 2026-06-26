@@ -29,6 +29,9 @@ $langs->loadLangs(array('kreatax@kreatax', 'products'));
 if (!$user->hasRight('kreatax', 'withholding', 'read')) {
 	accessforbidden();
 }
+if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+	accessforbidden($langs->trans('KreaTaxRetentionDisabled'));
+}
 
 $fkProduct = GETPOSTINT('fk_product') ?: GETPOSTINT('id');
 $action = GETPOST('action', 'aZ09');

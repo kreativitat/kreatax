@@ -46,7 +46,7 @@ class InterfaceKreaTaxTriggers extends DolibarrTriggers
 	 */
 	public function runTrigger($action, $object, User $user, Translate $langs, Conf $conf)
 	{
-		if (!isModEnabled('kreatax')) {
+		if (!isModEnabled('kreatax') || getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
 			return 0;
 		}
 

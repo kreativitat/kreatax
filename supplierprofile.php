@@ -29,6 +29,9 @@ $langs->loadLangs(array('kreatax@kreatax', 'companies'));
 if (!$user->hasRight('kreatax', 'withholding', 'read')) {
 	accessforbidden();
 }
+if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+	accessforbidden($langs->trans('KreaTaxRetentionDisabled'));
+}
 
 $fkSoc = GETPOSTINT('fk_soc') ?: GETPOSTINT('socid');
 $action = GETPOST('action', 'aZ09');

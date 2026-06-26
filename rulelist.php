@@ -26,6 +26,9 @@ $langs->loadLangs(array('kreatax@kreatax'));
 if (!$user->hasRight('kreatax', 'withholding', 'read')) {
 	accessforbidden();
 }
+if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+	accessforbidden($langs->trans('KreaTaxRetentionDisabled'));
+}
 
 $canWrite = $user->hasRight('kreatax', 'withholding', 'write') || $user->hasRight('kreatax', 'setup', 'admin');
 $ruleDao = new KreaTaxRule($db);
