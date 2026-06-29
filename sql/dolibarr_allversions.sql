@@ -36,8 +36,6 @@ CREATE TABLE IF NOT EXISTS llx_kreatax_product_profile
   withholding_category varchar(64) DEFAULT 'NONE' NOT NULL,
   fk_default_rule integer,
   taxable_base_percent double(8,4) DEFAULT 100 NOT NULL,
-  notes text,
-  active tinyint DEFAULT 1 NOT NULL,
   datec datetime NOT NULL,
   tms timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   fk_user_creat integer,
@@ -49,8 +47,10 @@ CREATE TABLE IF NOT EXISTS llx_kreatax_supplier_invoice_line
   rowid integer NOT NULL AUTO_INCREMENT PRIMARY KEY,
   entity integer DEFAULT 1 NOT NULL,
   fk_kreatax_supplier_invoice integer NOT NULL,
-  fk_facture_fourn integer NOT NULL,
-  fk_facture_fourn_det integer NOT NULL,
+  fk_facture_fourn integer DEFAULT 0 NOT NULL,
+  fk_facture_fourn_det integer DEFAULT 0 NOT NULL,
+  fk_facture integer DEFAULT 0 NOT NULL,
+  fk_facture_det integer DEFAULT 0 NOT NULL,
   fk_product integer,
   line_description text,
   withholding_applicable tinyint DEFAULT 0 NOT NULL,
@@ -107,10 +107,18 @@ ALTER TABLE llx_kreatax_supplier_profile ADD INDEX IF NOT EXISTS idx_kreatax_sup
 ALTER TABLE llx_kreatax_product_profile ADD UNIQUE INDEX IF NOT EXISTS uk_kreatax_product_profile_entity_product (entity, fk_product);
 ALTER TABLE llx_kreatax_product_profile ADD INDEX IF NOT EXISTS idx_kreatax_product_profile_product (fk_product);
 ALTER TABLE llx_kreatax_product_profile ADD INDEX IF NOT EXISTS idx_kreatax_product_profile_category (entity, withholding_category);
+ALTER TABLE llx_kreatax_product_profile DROP COLUMN IF EXISTS notes;
+ALTER TABLE llx_kreatax_product_profile ADD COLUMN IF NOT EXISTS active tinyint DEFAULT 1 NOT NULL;
+UPDATE llx_kreatax_product_profile SET withholding_applicable = 0 WHERE entity > 0 AND active = 0;
+ALTER TABLE llx_kreatax_product_profile DROP COLUMN IF EXISTS active;
 
+ALTER TABLE llx_kreatax_supplier_invoice_line ADD COLUMN IF NOT EXISTS fk_facture integer DEFAULT 0 NOT NULL;
+ALTER TABLE llx_kreatax_supplier_invoice_line ADD COLUMN IF NOT EXISTS fk_facture_det integer DEFAULT 0 NOT NULL;
 ALTER TABLE llx_kreatax_supplier_invoice_line ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_line_header (fk_kreatax_supplier_invoice);
 ALTER TABLE llx_kreatax_supplier_invoice_line ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_line_invoice (fk_facture_fourn);
 ALTER TABLE llx_kreatax_supplier_invoice_line ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_line_invoiceline (fk_facture_fourn_det);
+ALTER TABLE llx_kreatax_supplier_invoice_line ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_line_customer_invoice (fk_facture);
+ALTER TABLE llx_kreatax_supplier_invoice_line ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_line_customer_line (fk_facture_det);
 ALTER TABLE llx_kreatax_supplier_invoice_line ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_line_product (fk_product);
 
 ALTER TABLE llx_kreatax_retention_settlement ADD UNIQUE INDEX IF NOT EXISTS uk_kreatax_retsettlement_entity_withholding (entity, fk_facture_fourn, fk_kreatax_supplier_invoice);
@@ -123,10 +131,15 @@ ALTER TABLE llx_kreatax_rule ADD COLUMN IF NOT EXISTS income_category varchar(64
 ALTER TABLE llx_kreatax_rule ADD COLUMN IF NOT EXISTS applies_to_taxpayer_type varchar(32);
 ALTER TABLE llx_kreatax_rule ADD COLUMN IF NOT EXISTS applies_to_product_category varchar(64);
 ALTER TABLE llx_kreatax_rule ADD COLUMN IF NOT EXISTS is_final_withholding tinyint DEFAULT 0 NOT NULL;
-ALTER TABLE llx_kreatax_rule ADD COLUMN IF NOT EXISTS allow_below_25_dispense tinyint DEFAULT 1 NOT NULL;
+ALTER TABLE llx_kreatax_rule CHANGE COLUMN IF EXISTS allow_below_25_dispense allow_below_threshold_dispense tinyint DEFAULT 1 NOT NULL;
+ALTER TABLE llx_kreatax_rule ADD COLUMN IF NOT EXISTS allow_below_threshold_dispense tinyint DEFAULT 1 NOT NULL;
 ALTER TABLE llx_kreatax_rule ADD COLUMN IF NOT EXISTS priority integer DEFAULT 100 NOT NULL;
 ALTER TABLE llx_kreatax_rule ADD INDEX IF NOT EXISTS idx_kreatax_rule_category (entity, applies_to_product_category, active);
+UPDATE llx_kreatax_supplier_invoice SET calculation_status = 'DISPENSED_BELOW_THRESHOLD' WHERE entity > 0 AND calculation_status = 'DISPENSED_BELOW_25';
+UPDATE llx_kreatax_supplier_invoice_line SET exclusion_reason = 'DISPENSED_BELOW_THRESHOLD' WHERE entity > 0 AND exclusion_reason = 'DISPENSED_BELOW_25';
 
+ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS document_type varchar(32) DEFAULT 'supplier_invoice' NOT NULL;
+ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS fk_facture integer DEFAULT 0 NOT NULL;
 ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS supplier_withholding_enabled_snapshot tinyint DEFAULT 0 NOT NULL;
 ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS supplier_taxpayer_type_snapshot varchar(32);
 ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS supplier_dispensation_snapshot tinyint DEFAULT 0 NOT NULL;
@@ -140,4 +153,6 @@ ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS total_withhold
 ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS net_payable double(24,8) DEFAULT 0 NOT NULL;
 ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS calculation_status varchar(32) DEFAULT 'PENDING_LINES' NOT NULL;
 ALTER TABLE llx_kreatax_supplier_invoice ADD COLUMN IF NOT EXISTS calculation_message varchar(255);
+ALTER TABLE llx_kreatax_supplier_invoice ADD UNIQUE INDEX IF NOT EXISTS uk_kreatax_invoice_document (entity, document_type, fk_facture_fourn, fk_facture);
+ALTER TABLE llx_kreatax_supplier_invoice ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_customer_invoice (fk_facture);
 ALTER TABLE llx_kreatax_supplier_invoice ADD INDEX IF NOT EXISTS idx_kreatax_supplier_invoice_calc_status (entity, calculation_status);

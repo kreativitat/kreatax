@@ -23,6 +23,9 @@ require_once DOL_DOCUMENT_ROOT.'/custom/kreatax/class/kreataxproductprofile.clas
  */
 class KreaTaxSupplierInvoice extends CommonObject
 {
+	const DOCUMENT_TYPE_SUPPLIER = 'supplier_invoice';
+	const DOCUMENT_TYPE_CUSTOMER = 'customer_invoice';
+
 	const STATUS_DRAFT = 0;
 	const STATUS_VALIDATED = 1;
 	const STATUS_ACCOUNTED = 2;
@@ -36,7 +39,9 @@ class KreaTaxSupplierInvoice extends CommonObject
 	public $rowid;
 	public $entity;
 	public $fk_facture_fourn;
+	public $fk_facture;
 	public $fk_soc;
+	public $document_type;
 	public $fk_rule;
 	public $supplier_withholding_enabled_snapshot;
 	public $supplier_taxpayer_type_snapshot;
@@ -99,7 +104,22 @@ class KreaTaxSupplierInvoice extends CommonObject
 		global $conf;
 
 		$sql = $this->selectSql();
-		$sql .= " WHERE entity = ".((int) $conf->entity)." AND fk_facture_fourn = ".((int) $invoiceId);
+		$sql .= " WHERE entity = ".((int) $conf->entity)." AND document_type = '".self::DOCUMENT_TYPE_SUPPLIER."' AND fk_facture_fourn = ".((int) $invoiceId);
+		return $this->fetchRecordWithSql($sql);
+	}
+
+	/**
+	 * Fetch withholding by customer invoice id.
+	 *
+	 * @param int $invoiceId Customer invoice id
+	 * @return int
+	 */
+	public function fetchByCustomerInvoice($invoiceId)
+	{
+		global $conf;
+
+		$sql = $this->selectSql();
+		$sql .= " WHERE entity = ".((int) $conf->entity)." AND document_type = '".self::DOCUMENT_TYPE_CUSTOMER."' AND fk_facture = ".((int) $invoiceId);
 		return $this->fetchRecordWithSql($sql);
 	}
 
@@ -116,7 +136,23 @@ class KreaTaxSupplierInvoice extends CommonObject
 		if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
 			return 0;
 		}
-		return $this->recalculateFromSupplierInvoice($invoice, $user, array('source' => $source, 'create_if_missing' => 1));
+		return $this->recalculateFromSupplierInvoice($invoice, $user, array('source' => $source, 'create_if_missing' => 1, 'document_type' => self::DOCUMENT_TYPE_SUPPLIER));
+	}
+
+	/**
+	 * Create or update withholding from customer invoice object.
+	 *
+	 * @param Facture $invoice Customer invoice
+	 * @param User    $user    User
+	 * @param string  $source  Source
+	 * @return int Existing/new withholding id, <0 on database error
+	 */
+	public function createFromCustomerInvoice($invoice, User $user, $source = 'auto_create')
+	{
+		if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
+			return 0;
+		}
+		return $this->recalculateFromCustomerInvoice($invoice, $user, array('source' => $source, 'create_if_missing' => 1));
 	}
 
 	/**
@@ -129,6 +165,34 @@ class KreaTaxSupplierInvoice extends CommonObject
 	 */
 	public function recalculateFromSupplierInvoice($invoice, User $user, $options = array())
 	{
+		$options['document_type'] = self::DOCUMENT_TYPE_SUPPLIER;
+		return $this->recalculateFromInvoice($invoice, $user, $options);
+	}
+
+	/**
+	 * Recalculate non-manual withholding from customer invoice lines.
+	 *
+	 * @param Facture $invoice Customer invoice
+	 * @param User    $user    User
+	 * @param array<string,mixed> $options Options
+	 * @return int Withholding id on success, <0 on error
+	 */
+	public function recalculateFromCustomerInvoice($invoice, User $user, $options = array())
+	{
+		$options['document_type'] = self::DOCUMENT_TYPE_CUSTOMER;
+		return $this->recalculateFromInvoice($invoice, $user, $options);
+	}
+
+	/**
+	 * Recalculate non-manual withholding from invoice lines.
+	 *
+	 * @param CommonObject $invoice Invoice object
+	 * @param User         $user    User
+	 * @param array<string,mixed> $options Options
+	 * @return int Withholding id on success, <0 on error
+	 */
+	private function recalculateFromInvoice($invoice, User $user, $options = array())
+	{
 		global $conf;
 
 		if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
@@ -136,19 +200,20 @@ class KreaTaxSupplierInvoice extends CommonObject
 		}
 
 		if (empty($invoice->id)) {
-			$this->errors[] = 'Supplier invoice id is required';
+			$this->errors[] = 'Invoice id is required';
 			return -1;
 		}
 
+		$documentType = !empty($options['document_type']) ? (string) $options['document_type'] : self::DOCUMENT_TYPE_SUPPLIER;
 		$existing = 0;
 		if (empty($this->id)) {
-			$existing = $this->fetchBySupplierInvoice((int) $invoice->id);
+			$existing = ($documentType === self::DOCUMENT_TYPE_CUSTOMER) ? $this->fetchByCustomerInvoice((int) $invoice->id) : $this->fetchBySupplierInvoice((int) $invoice->id);
 			if ($existing < 0) {
 				return -1;
 			}
 		}
 
-		$this->hydrateHeaderFromInvoice($invoice, !empty($options['source']) ? (string) $options['source'] : 'auto_create');
+		$this->hydrateHeaderFromInvoice($invoice, !empty($options['source']) ? (string) $options['source'] : 'auto_create', $documentType);
 		if (empty($this->status)) {
 			$this->status = self::STATUS_DRAFT;
 		}
@@ -181,6 +246,10 @@ class KreaTaxSupplierInvoice extends CommonObject
 			$this->dispensation_reason_snapshot = null;
 		}
 
+		if ($profileResult <= 0 && getDolGlobalInt('KREATAX_REQUIRE_SUPPLIER_PROFILE', 1)) {
+			return $this->ignoreMissingSupplierProfile($invoice, $user, $documentType);
+		}
+
 		$this->db->begin();
 		if ($this->saveHeader($user) <= 0) {
 			$this->db->rollback();
@@ -189,10 +258,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 
 		$lineSnapshots = array();
 		if (empty($lines)) {
-			$this->resetCalculation('PENDING_LINES', getDolGlobalString('KREATAX_DEFAULT_EMPTY_INVOICE_STATUS', 'PENDING_LINES'));
-		} elseif ($profileResult <= 0 && getDolGlobalInt('KREATAX_REQUIRE_SUPPLIER_PROFILE', 1)) {
-			$lineSnapshots = $this->buildExcludedLineSnapshots($lines, 'NO_SUPPLIER_PROFILE');
-			$this->resetCalculation('NO_SUPPLIER_PROFILE', 'No KreaTax supplier profile exists for this supplier');
+			$this->resetCalculation($this->defaultEmptyInvoiceCalculationStatus(), 'Invoice has no lines yet');
 		} elseif ($profileResult <= 0 || empty($supplierProfile->active) || empty($supplierProfile->withholding_enabled)) {
 			$lineSnapshots = $this->buildExcludedLineSnapshots($lines, 'SUPPLIER_NOT_SUBJECT');
 			$this->resetCalculation('SUPPLIER_NOT_SUBJECT', 'Supplier is not configured as subject to withholding');
@@ -211,7 +277,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 		}
 
 		$this->db->commit();
-		dol_syslog('KreaTax recalculated supplier invoice='.(int) $invoice->id.' withholding='.(int) $this->id.' status='.$this->calculation_status.' entity='.(int) $conf->entity, LOG_INFO);
+		dol_syslog('KreaTax recalculated '.$documentType.' invoice='.(int) $invoice->id.' withholding='.(int) $this->id.' status='.$this->calculation_status.' entity='.(int) $conf->entity, LOG_INFO);
 		return (int) $this->id;
 	}
 
@@ -304,10 +370,12 @@ class KreaTaxSupplierInvoice extends CommonObject
 			return -1;
 		}
 		$sql = "INSERT INTO ".MAIN_DB_PREFIX.$this->table_element;
-		$sql .= " (entity, fk_facture_fourn, fk_soc, fk_rule, supplier_withholding_enabled_snapshot, supplier_taxpayer_type_snapshot, supplier_dispensation_snapshot, dispensation_reason_snapshot, tax_type, rate, base_percent, total_invoice_ht, total_invoice_tva, total_invoice_ttc, total_eligible_ht, total_taxable_base, total_withholding, net_payable, taxable_base, amount, amount_manually_overridden, legal_reference, note, calculation_status, calculation_message, source, status, datec, fk_user_creat)";
+		$sql .= " (entity, document_type, fk_facture_fourn, fk_facture, fk_soc, fk_rule, supplier_withholding_enabled_snapshot, supplier_taxpayer_type_snapshot, supplier_dispensation_snapshot, dispensation_reason_snapshot, tax_type, rate, base_percent, total_invoice_ht, total_invoice_tva, total_invoice_ttc, total_eligible_ht, total_taxable_base, total_withholding, net_payable, taxable_base, amount, amount_manually_overridden, legal_reference, note, calculation_status, calculation_message, source, status, datec, fk_user_creat)";
 		$sql .= " VALUES (";
 		$sql .= ((int) $this->entity).",";
+		$sql .= " '".$this->db->escape($this->document_type)."',";
 		$sql .= " ".((int) $this->fk_facture_fourn).",";
+		$sql .= " ".((int) $this->fk_facture).",";
 		$sql .= " ".($this->fk_soc ? (int) $this->fk_soc : 'null').",";
 		$sql .= " ".($this->fk_rule ? (int) $this->fk_rule : 'null').",";
 		$sql .= " ".((int) $this->supplier_withholding_enabled_snapshot).",";
@@ -360,6 +428,9 @@ class KreaTaxSupplierInvoice extends CommonObject
 			return -1;
 		}
 		$sql = "UPDATE ".MAIN_DB_PREFIX.$this->table_element." SET";
+		$sql .= " document_type = '".$this->db->escape($this->document_type)."',";
+		$sql .= " fk_facture_fourn = ".((int) $this->fk_facture_fourn).",";
+		$sql .= " fk_facture = ".((int) $this->fk_facture).",";
 		$sql .= " fk_soc = ".($this->fk_soc ? (int) $this->fk_soc : 'null').",";
 		$sql .= " fk_rule = ".($this->fk_rule ? (int) $this->fk_rule : 'null').",";
 		$sql .= " supplier_withholding_enabled_snapshot = ".((int) $this->supplier_withholding_enabled_snapshot).",";
@@ -405,6 +476,10 @@ class KreaTaxSupplierInvoice extends CommonObject
 		$this->errors = array();
 		$this->tax_type = strtoupper(trim((string) $this->tax_type));
 		$this->calculation_status = strtoupper(trim((string) $this->calculation_status));
+		$this->document_type = trim((string) $this->document_type);
+		if ($this->document_type === '') {
+			$this->document_type = self::DOCUMENT_TYPE_SUPPLIER;
+		}
 		$this->source = trim((string) $this->source);
 		$this->rate = ($this->rate === null || $this->rate === '') ? 0 : (float) $this->rate;
 		$this->base_percent = ($this->base_percent === null || $this->base_percent === '') ? 100 : (float) $this->base_percent;
@@ -415,8 +490,14 @@ class KreaTaxSupplierInvoice extends CommonObject
 		if (!in_array($this->tax_type, array('IRS', 'IRC', 'MIXED', 'NONE'), true)) {
 			$this->errors[] = 'Invalid withholding tax type';
 		}
-		if (empty($this->fk_facture_fourn)) {
+		if (!in_array($this->document_type, array(self::DOCUMENT_TYPE_SUPPLIER, self::DOCUMENT_TYPE_CUSTOMER), true)) {
+			$this->errors[] = 'Invalid withholding document type';
+		}
+		if ($this->document_type === self::DOCUMENT_TYPE_SUPPLIER && empty($this->fk_facture_fourn)) {
 			$this->errors[] = 'Supplier invoice id is required';
+		}
+		if ($this->document_type === self::DOCUMENT_TYPE_CUSTOMER && empty($this->fk_facture)) {
+			$this->errors[] = 'Customer invoice id is required';
 		}
 		if ((float) $this->rate < 0 || (float) $this->base_percent < 0 || (float) $this->base_percent > 100) {
 			$this->errors[] = 'Invalid withholding rate or base percent';
@@ -468,7 +549,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 		if (empty($this->id)) {
 			return $out;
 		}
-		$sql = "SELECT rowid, entity, fk_kreatax_supplier_invoice, fk_facture_fourn, fk_facture_fourn_det, fk_product, line_description, withholding_applicable, withholding_category, fk_rule, tax_type, rate, base_percent, line_total_ht, taxable_base, amount, exclusion_reason, manually_overridden";
+		$sql = "SELECT rowid, entity, fk_kreatax_supplier_invoice, fk_facture_fourn, fk_facture_fourn_det, fk_facture, fk_facture_det, fk_product, line_description, withholding_applicable, withholding_category, fk_rule, tax_type, rate, base_percent, line_total_ht, taxable_base, amount, exclusion_reason, manually_overridden";
 		$sql .= " FROM ".MAIN_DB_PREFIX."kreatax_supplier_invoice_line";
 		$sql .= " WHERE entity = ".((int) $conf->entity)." AND fk_kreatax_supplier_invoice = ".((int) $this->id);
 		$sql .= " ORDER BY rowid ASC";
@@ -525,6 +606,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 			'SUPPLIER_DISPENSED',
 			'NO_ELIGIBLE_LINES',
 			'MISSING_RULE',
+			'DISPENSED_BELOW_THRESHOLD',
 			'DISPENSED_BELOW_25',
 			'CALCULATED',
 			'MANUAL_OVERRIDE',
@@ -535,12 +617,15 @@ class KreaTaxSupplierInvoice extends CommonObject
 		);
 	}
 
-	private function hydrateHeaderFromInvoice($invoice, $source)
+	private function hydrateHeaderFromInvoice($invoice, $source, $documentType = self::DOCUMENT_TYPE_SUPPLIER)
 	{
 		global $conf;
 
 		$this->entity = (int) $conf->entity;
-		$this->fk_facture_fourn = (int) $invoice->id;
+		$this->document_type = $documentType;
+		// Customer rows keep a negative legacy supplier invoice key so older unique indexes on fk_facture_fourn do not block multiple customer records.
+		$this->fk_facture_fourn = ($documentType === self::DOCUMENT_TYPE_SUPPLIER) ? (int) $invoice->id : -((int) $invoice->id);
+		$this->fk_facture = ($documentType === self::DOCUMENT_TYPE_CUSTOMER) ? (int) $invoice->id : 0;
 		$this->fk_soc = !empty($invoice->socid) ? (int) $invoice->socid : (!empty($invoice->fk_soc) ? (int) $invoice->fk_soc : 0);
 		$this->fk_rule = !empty($this->fk_rule) ? (int) $this->fk_rule : null;
 		$this->tax_type = !empty($this->tax_type) ? $this->tax_type : 'NONE';
@@ -564,6 +649,32 @@ class KreaTaxSupplierInvoice extends CommonObject
 	private function saveHeader(User $user)
 	{
 		return empty($this->id) ? $this->create($user) : $this->update($user);
+	}
+
+	private function ignoreMissingSupplierProfile($invoice, User $user, $documentType = self::DOCUMENT_TYPE_SUPPLIER)
+	{
+		global $conf;
+
+		if (!empty($this->id) && $this->canDeleteAutomaticDraftRecord()) {
+			$result = $this->delete($user);
+			if ($result < 0) {
+				return -1;
+			}
+			$this->id = 0;
+			$this->rowid = 0;
+		}
+
+		dol_syslog('KreaTax ignored '.$documentType.' invoice='.(int) $invoice->id.' because no withholding profile is configured entity='.(int) $conf->entity, LOG_INFO);
+		return 0;
+	}
+
+	private function canDeleteAutomaticDraftRecord()
+	{
+		return !empty($this->id)
+			&& (int) $this->status === self::STATUS_DRAFT
+			&& $this->source === 'auto_create'
+			&& empty($this->amount_manually_overridden)
+			&& !$this->hasGeneratedAccounting();
 	}
 
 	private function resetCalculation($status, $message)
@@ -617,7 +728,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 		$hasMissingRule = false;
 		$hasApplicable = false;
 		$finalWithholding = false;
-		$below25Allowed = true;
+		$belowThresholdAllowed = true;
 		$taxTypes = array();
 		$firstRule = null;
 
@@ -653,7 +764,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 						$taxTypes[$rule->tax_type] = true;
 						$firstRule = $firstRule ?: $rule;
 						$finalWithholding = $finalWithholding || !empty($rule->is_final_withholding);
-						$below25Allowed = $below25Allowed && !empty($rule->allow_below_25_dispense);
+						$belowThresholdAllowed = $belowThresholdAllowed && !empty($rule->allow_below_threshold_dispense);
 						continue;
 					}
 				}
@@ -665,7 +776,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 				continue;
 			}
 
-			if (empty($productProfile->active) || empty($productProfile->withholding_applicable) || $productProfile->withholding_category === 'NONE') {
+			if (empty($productProfile->withholding_applicable) || $productProfile->withholding_category === 'NONE') {
 				$snapshots[] = $this->buildLineSnapshot($line, array(
 					'withholding_applicable' => 0,
 					'withholding_category' => !empty($productProfile->withholding_category) ? $productProfile->withholding_category : 'NONE',
@@ -694,7 +805,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 			$taxTypes[$rule->tax_type] = true;
 			$firstRule = $firstRule ?: $rule;
 			$finalWithholding = $finalWithholding || !empty($rule->is_final_withholding);
-			$below25Allowed = $below25Allowed && !empty($rule->allow_below_25_dispense);
+			$belowThresholdAllowed = $belowThresholdAllowed && !empty($rule->allow_below_threshold_dispense);
 		}
 
 		$status = 'CALCULATED';
@@ -708,16 +819,17 @@ class KreaTaxSupplierInvoice extends CommonObject
 		}
 
 		$totalWithholding = price2num($totalWithholding, 'MT');
-		if ($status === 'CALCULATED' && $totalWithholding > 0 && $totalWithholding < 25 && getDolGlobalInt('KREATAX_APPLY_BELOW_25_DISPENSE', 1) && !$finalWithholding && $below25Allowed) {
+		$belowDispenseThreshold = $this->belowDispenseThreshold();
+		if ($status === 'CALCULATED' && $totalWithholding > 0 && $totalWithholding < $belowDispenseThreshold && getDolGlobalInt('KREATAX_APPLY_BELOW_THRESHOLD_DISPENSE', 1) && !$finalWithholding && $belowThresholdAllowed) {
 			foreach ($snapshots as $idx => $snapshot) {
 				if (!empty($snapshot['withholding_applicable']) && (float) $snapshot['amount'] > 0) {
 					$snapshots[$idx]['amount'] = 0;
-					$snapshots[$idx]['exclusion_reason'] = 'DISPENSED_BELOW_25';
+					$snapshots[$idx]['exclusion_reason'] = 'DISPENSED_BELOW_THRESHOLD';
 				}
 			}
 			$totalWithholding = 0;
-			$status = 'DISPENSED_BELOW_25';
-			$message = 'Calculated withholding is below the configured EUR 25 dispense threshold';
+			$status = 'DISPENSED_BELOW_THRESHOLD';
+			$message = 'Calculated withholding is below the configured EUR '.price($belowDispenseThreshold).' dispense threshold';
 		}
 
 		return array(
@@ -742,12 +854,17 @@ class KreaTaxSupplierInvoice extends CommonObject
 		$hasMissingRule = false;
 		$taxTypes = array();
 		$firstRule = null;
+		$finalWithholding = false;
+		$belowThresholdAllowed = true;
 		$servicesOnly = getDolGlobalInt('KREATAX_SIMPLE_APPLY_SERVICES_ONLY', 1);
 
 		$category = 'SUPPLIER_RATE';
 		$rule = $this->resolveSupplierRateRule($supplierProfile);
 		if (!$rule) {
 			$hasMissingRule = true;
+		} else {
+			$finalWithholding = !empty($rule->is_final_withholding);
+			$belowThresholdAllowed = !empty($rule->allow_below_threshold_dispense);
 		}
 
 		foreach ($lines as $line) {
@@ -792,16 +909,17 @@ class KreaTaxSupplierInvoice extends CommonObject
 		}
 
 		$totalWithholding = price2num($totalWithholding, 'MT');
-		if ($status === 'CALCULATED' && $totalWithholding > 0 && $totalWithholding < 25 && getDolGlobalInt('KREATAX_APPLY_BELOW_25_DISPENSE', 1)) {
+		$belowDispenseThreshold = $this->belowDispenseThreshold();
+		if ($status === 'CALCULATED' && $totalWithholding > 0 && $totalWithholding < $belowDispenseThreshold && getDolGlobalInt('KREATAX_APPLY_BELOW_THRESHOLD_DISPENSE', 1) && !$finalWithholding && $belowThresholdAllowed) {
 			foreach ($snapshots as $idx => $snapshot) {
 				if (!empty($snapshot['withholding_applicable']) && (float) $snapshot['amount'] > 0) {
 					$snapshots[$idx]['amount'] = 0;
-					$snapshots[$idx]['exclusion_reason'] = 'DISPENSED_BELOW_25';
+					$snapshots[$idx]['exclusion_reason'] = 'DISPENSED_BELOW_THRESHOLD';
 				}
 			}
 			$totalWithholding = 0;
-			$status = 'DISPENSED_BELOW_25';
-			$message = 'Calculated withholding is below the configured EUR 25 dispense threshold';
+			$status = 'DISPENSED_BELOW_THRESHOLD';
+			$message = 'Calculated withholding is below the configured EUR '.price($belowDispenseThreshold).' dispense threshold';
 		}
 
 		return array(
@@ -814,6 +932,22 @@ class KreaTaxSupplierInvoice extends CommonObject
 			'status' => $status,
 			'message' => $message,
 		);
+	}
+
+	private function defaultEmptyInvoiceCalculationStatus()
+	{
+		$status = strtoupper(trim(getDolGlobalString('KREATAX_DEFAULT_EMPTY_INVOICE_STATUS', 'PENDING_LINES')));
+		$allowed = array('PENDING_LINES', 'NO_ELIGIBLE_LINES', 'MISSING_RULE');
+		return in_array($status, $allowed, true) ? $status : 'PENDING_LINES';
+	}
+
+	private function belowDispenseThreshold()
+	{
+		$threshold = price2num(getDolGlobalString('KREATAX_BELOW_DISPENSE_THRESHOLD', '25.00'), 'MT');
+		if ((float) $threshold <= 0) {
+			return 25.0;
+		}
+		return (float) $threshold;
 	}
 
 	private function applyCalculationTotals($calculation)
@@ -945,7 +1079,8 @@ class KreaTaxSupplierInvoice extends CommonObject
 	private function buildLineSnapshot($line, $values)
 	{
 		return array(
-			'fk_facture_fourn_det' => $this->lineId($line),
+			'fk_facture_fourn_det' => $this->document_type === self::DOCUMENT_TYPE_SUPPLIER ? $this->lineId($line) : -$this->lineId($line),
+			'fk_facture_det' => $this->document_type === self::DOCUMENT_TYPE_CUSTOMER ? $this->lineId($line) : 0,
 			'fk_product' => $this->lineProductId($line) > 0 ? $this->lineProductId($line) : null,
 			'line_description' => $this->lineDescription($line),
 			'withholding_applicable' => !empty($values['withholding_applicable']) ? 1 : 0,
@@ -975,12 +1110,14 @@ class KreaTaxSupplierInvoice extends CommonObject
 
 		foreach ($snapshots as $snapshot) {
 			$sql = "INSERT INTO ".MAIN_DB_PREFIX."kreatax_supplier_invoice_line";
-			$sql .= " (entity, fk_kreatax_supplier_invoice, fk_facture_fourn, fk_facture_fourn_det, fk_product, line_description, withholding_applicable, withholding_category, fk_rule, tax_type, rate, base_percent, line_total_ht, taxable_base, amount, exclusion_reason, manually_overridden, datec, fk_user_creat)";
+			$sql .= " (entity, fk_kreatax_supplier_invoice, fk_facture_fourn, fk_facture_fourn_det, fk_facture, fk_facture_det, fk_product, line_description, withholding_applicable, withholding_category, fk_rule, tax_type, rate, base_percent, line_total_ht, taxable_base, amount, exclusion_reason, manually_overridden, datec, fk_user_creat)";
 			$sql .= " VALUES (";
 			$sql .= ((int) $conf->entity).",";
 			$sql .= " ".((int) $this->id).",";
 			$sql .= " ".((int) $this->fk_facture_fourn).",";
 			$sql .= " ".((int) $snapshot['fk_facture_fourn_det']).",";
+			$sql .= " ".((int) $this->fk_facture).",";
+			$sql .= " ".((int) $snapshot['fk_facture_det']).",";
 			$sql .= " ".($snapshot['fk_product'] ? (int) $snapshot['fk_product'] : 'null').",";
 			$sql .= " ".$this->sqlNullableString($snapshot['line_description']).",";
 			$sql .= " ".((int) $snapshot['withholding_applicable']).",";
@@ -1058,7 +1195,7 @@ class KreaTaxSupplierInvoice extends CommonObject
 
 	private function selectSql()
 	{
-		return "SELECT rowid, entity, fk_facture_fourn, fk_soc, fk_rule, supplier_withholding_enabled_snapshot, supplier_taxpayer_type_snapshot, supplier_dispensation_snapshot, dispensation_reason_snapshot, tax_type, rate, base_percent, total_invoice_ht, total_invoice_tva, total_invoice_ttc, total_eligible_ht, total_taxable_base, total_withholding, net_payable, taxable_base, amount, amount_manually_overridden, legal_reference, note, calculation_status, calculation_message, source, status, datec, fk_user_creat, fk_user_modif FROM ".MAIN_DB_PREFIX.$this->table_element;
+		return "SELECT rowid, entity, document_type, fk_facture_fourn, fk_facture, fk_soc, fk_rule, supplier_withholding_enabled_snapshot, supplier_taxpayer_type_snapshot, supplier_dispensation_snapshot, dispensation_reason_snapshot, tax_type, rate, base_percent, total_invoice_ht, total_invoice_tva, total_invoice_ttc, total_eligible_ht, total_taxable_base, total_withholding, net_payable, taxable_base, amount, amount_manually_overridden, legal_reference, note, calculation_status, calculation_message, source, status, datec, fk_user_creat, fk_user_modif FROM ".MAIN_DB_PREFIX.$this->table_element;
 	}
 
 	private function fetchRecordWithSql($sql)

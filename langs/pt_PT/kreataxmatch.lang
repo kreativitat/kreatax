@@ -1,0 +1,112 @@
+# Generic
+ModuleKreaTaxMatchName=KreaTaxMatch
+ModuleKreaTaxMatchDesc=Automatiza a reconciliação entre registos de compras da AT (e-Fatura) e faturas de fornecedor no Dolibarr.
+ModuleKreaTaxMatchDescLong=O KreaTaxMatch autentica no e-Fatura da AT, descarrega documentos de compra para um período selecionado, guarda os dados com deduplicação, cruza com faturas de fornecedor do Dolibarr por NIF do fornecedor e referência do fornecedor, destaca discrepâncias, preserva correspondências manuais e suporta sincronização diária por cron.
+KreaTaxMatchMenu=Conciliação Fiscal
+KreaTaxMatchInvoiceTab=Correspondências de Faturas
+KreaTaxMatchDownloadTab=Descarga de Dados
+KreaTaxMatchDocumentsTab=Documentos AT
+KreaTaxMatchDailySyncJob=Sincronização Diária e-Fatura KreaTaxMatch
+KreaTaxRightReadTaxMatch=Ler área de reconciliação AT do KreaTax
+KreaTaxRightWriteTaxMatch=Executar correspondência AT do KreaTax e criar rascunhos de fornecedor
+
+# Setup / admin
+KreaTaxMatchSetupTitle=Conciliação Fiscal
+KREATAXMATCH_ENABLED=Ativar Conciliação Fiscal
+KREATAXMATCH_ENABLEDHelp=Ativa a área de reconciliação AT e-Fatura e as respetivas ações de configuração para a entidade atual.
+KreaTaxMatchDisabled=A reconciliação fiscal KreaTaxMatch está desativada.
+KreaTaxMatchAtCredentials=Credenciais AT (e-Fatura)
+KreaTaxMatchAtCredentialsHelp=Credenciais usadas pelo KreaTaxMatch para autenticar no AT e-Fatura e descarregar documentos de adquirente.
+KreaTaxMatchAtNif=NIF AT
+KreaTaxMatchAtNifHelp=NIF português usado para autenticação no e-Fatura.
+KreaTaxMatchAtPassword=Palavra-passe AT
+KreaTaxMatchAtPasswordHelp=Deixe vazio para manter a palavra-passe atual.
+KreaTaxMatchPasswordConfigured=Palavra-passe configurada: %s
+KreaTaxMatchCronLookbackDays=Dias de retroatividade do cron
+KreaTaxMatchCronLookbackDaysHelp=O cron diário descarrega este número de dias recentes para manter os dados atualizados sem duplicações.
+KreaTaxMatchErrorInvalidNif=O NIF AT deve ter exatamente 9 dígitos.
+KreaTaxMatchErrorInvalidCronLookbackDays=Os dias de retroatividade devem estar entre 1 e 31.
+KreaTaxMatchAboutTitle=Sobre o KreaTaxMatch
+KreaTaxMatchAboutContextWhatLabel=O que este módulo faz
+KreaTaxMatchAboutContextWhatValue=O KreaTaxMatch é um espaço de reconciliação fiscal para o Dolibarr. Descarrega registos de compras do AT e-Fatura, mantém-nos numa camada de staging controlada e orienta os utilizadores numa reconciliação segura com as faturas de fornecedor nativas.
+KreaTaxMatchAboutContextGoalLabel=Objetivo em linguagem simples
+KreaTaxMatchAboutContextGoalValue=Em termos simples, o KreaTaxMatch ajuda a equipa financeira a perceber a que corresponde cada linha de compra AT no Dolibarr e a decidir se deve ser conciliada automaticamente, revista manualmente ou mantida pendente até o documento de fornecedor estar correto.
+KreaTaxMatchAboutContextUseLabel=Para que serve
+KreaTaxMatchAboutContextUseValue=Use-o quando os dados de compras da AT precisam de ser reconciliados de forma controlada com faturas de fornecedor, filas de revisão manual, tratamento de discrepâncias e rastreabilidade sem contornar os fluxos nativos de contabilidade de fornecedores do Dolibarr.
+KreaTaxMatchAboutContextCapabilitiesLabel=Capacidades principais
+KreaTaxMatchAboutCapability1=Descarregar e guardar registos de compras AT e-Fatura para períodos selecionados com deduplicação e suporte de atualização diária.
+KreaTaxMatchAboutCapability2=Conciliar linhas AT com faturas de fornecedor do Dolibarr usando NIF do fornecedor, referência do fornecedor, data e valor com deteção de discrepâncias.
+KreaTaxMatchAboutCapability3=Preservar correspondências manuais e notas do operador para que casos por resolver ou excecionais continuem auditáveis sem corromper os dados nativos das faturas.
+KreaTaxMatchAboutCapability4=Destacar estados de falta, manual, correspondente e discrepância para que os operadores tratem a fila de reconciliação com segurança.
+KreaTaxMatchAboutModuleLabel=Módulo
+KreaTaxMatchAboutVersionLabel=Versão
+KreaTaxMatchAboutEditorLabel=Editor
+KreaTaxMatchAboutLicenseLabel=Licença
+KreaTaxMatchAboutLicenseValue=GPL-3.0-or-later (contacte-nos para suporte comercial)
+KreaTaxMatchAboutSupportLabel=Suporte
+KreaTaxMatchAboutWebsiteLabel=Website
+
+# Dashboard (Invoice Matches)
+KreaTaxMatchDashboardTitle=Reconciliação de Faturas KreaTaxMatch
+KreaTaxMatchFilterTitle=Filtro de Data das Faturas
+KreaTaxMatchStatusMatched=Correspondente
+KreaTaxMatchStatusManual=Manual
+KreaTaxMatchStatusMissing=Em Falta nos Dados AT Descarregados
+KreaTaxMatchStatusMissingInDolibarr=Falta
+KreaTaxMatchStatusDiscrepancy=Discrepância
+KreaTaxMatchStatus=Estado
+KreaTaxMatchSupplierInvoicesLoaded=Faturas de fornecedor carregadas: %s
+KreaTaxMatchDocumentsStored=Documentos AT guardados no período selecionado: %s
+KreaTaxMatchNoAtDataDownloaded=Ainda não existem dados AT guardados para este período. Use primeiro o separador Descarga de Dados.
+KreaTaxMatchManualMatchSaved=Correspondência manual guardada.
+KreaTaxMatchManualMatchDeleted=Correspondência manual removida.
+KreaTaxMatchManualNoteSaved=Nota guardada.
+KreaTaxMatchSentToAccountant=Contabilidade
+KreaTaxMatchSentToAccountantSaved=Marca de contabilidade guardada.
+KreaTaxMatchSentToAccountantAjaxError=Não foi possível guardar a marca de contabilidade sem recarregar a página.
+KreaTaxMatchAccountingFeatureHelp=Mostra a coluna com a caixa de seleção de contabilidade na lista de reconciliação. Ativo por defeito.
+KreaTaxMatchManualMatchLabel=Correspondência manual
+KreaTaxMatchManualMatchNote=Nota manual
+KreaTaxMatchFilterStatusAll=Todos os estados
+KreaTaxMatchFilterSupplierPlaceholder=Fornecedor
+KreaTaxMatchFilterVatPlaceholder=NIF
+KreaTaxMatchFilterRefPlaceholder=Ref. fornecedor
+KreaTaxMatchFilterNotePlaceholder=Nota/Resumo
+
+# Documents tab (AT stored documents)
+KreaTaxMatchDocumentsTitle=Documentos AT KreaTaxMatch
+KreaTaxMatchAtDocumentId=ID Doc. AT
+KreaTaxMatchNoDocuments=Ainda não existem documentos AT guardados para este período.
+KreaTaxMatchFilterNamePlaceholder=Nome do Fornecedor
+
+# Download tab
+KreaTaxMatchDownloadTitle=Descarga AT KreaTaxMatch
+KreaTaxMatchDownloadFilters=Filtro de Datas de Descarga AT
+KreaTaxMatchRunDownload=Descarregar e Guardar
+KreaTaxMatchSyncDone=Sincronização AT concluída. Recebidos: %s, inseridos: %s, atualizados: %s.
+KreaTaxMatchSyncHistory=Histórico de Sincronização
+KreaTaxMatchRowsReceived=Recebidos
+KreaTaxMatchRowsInserted=Inseridos
+KreaTaxMatchRowsUpdated=Atualizados
+KreaTaxMatchNoSyncHistory=Ainda não existe histórico de sincronização.
+KreaTaxMatchBatchStatusDone=Concluído
+KreaTaxMatchBatchStatusError=Erro
+KreaTaxMatchBatchStatusRunning=Em execução
+KreaTaxMatchBatchStatus=Estado
+
+# Match reasons
+KreaTaxMatchReasonAtMissingVatOrRef=A linha AT não fornece NIF do fornecedor e/ou referência da fatura.
+KreaTaxMatchReasonAmountAndDateMismatch=A chave principal corresponde, mas existem diferenças no valor e na data.
+KreaTaxMatchReasonAmountMismatch=A chave principal corresponde, mas o valor é diferente.
+KreaTaxMatchReasonDateMismatch=A chave principal corresponde, mas a data é diferente.
+KreaTaxMatchReasonNoAtMatch=Não foi encontrado documento AT correspondente nos dados descarregados.
+KreaTaxMatchReasonNoDolibarrMatch=Não foi encontrada uma fatura de fornecedor correspondente no Dolibarr.
+KreaTaxMatchReasonApproximateReferenceAmbiguous=Existem candidatos com data e valor exatos, mas a semelhança da referência do fornecedor é demasiado fraca ou ambígua para uma correspondência automática segura.
+KreaTaxMatchReasonManualMatchPreserved=Correspondência manual preservada.
+KreaTaxMatchReasonDolibarrMissingVatOrRef=A fatura no Dolibarr não tem NIF do fornecedor e/ou referência do fornecedor.
+
+# Legacy / shared messages
+KreaTaxMatchCreateDraft=Criar Rascunho
+KreaTaxMatchDraftCreated=Rascunho de fatura de fornecedor criado: %s
+KreaTaxMatchErrorMissingConfig=As credenciais AT não estão configuradas. Configure NIF e palavra-passe na configuração do módulo.
+KreaTaxMatchErrorMissingPassword=Falta a palavra-passe AT. Configure-a na configuração do módulo.

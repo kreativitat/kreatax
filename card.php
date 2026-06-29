@@ -21,6 +21,7 @@ if (!$res) die('Include of main fails');
 
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.form.class.php';
 require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
+require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 require_once DOL_DOCUMENT_ROOT.'/custom/kreatax/class/kreataxsupplierinvoice.class.php';
 require_once DOL_DOCUMENT_ROOT.'/custom/kreatax/class/kreataxaccounting.class.php';
 require_once DOL_DOCUMENT_ROOT.'/custom/kreatax/class/kreataxretentionsettlement.class.php';
@@ -36,6 +37,7 @@ if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATA
 
 $id = GETPOSTINT('id');
 $fkFactureFourn = GETPOSTINT('fk_facture_fourn');
+$fkFacture = GETPOSTINT('fk_facture');
 $action = GETPOST('action', 'aZ09');
 $token = GETPOST('token', 'alpha');
 $form = new Form($db);
@@ -49,14 +51,19 @@ if ($id > 0) {
 	$object->fetch($id);
 } elseif ($fkFactureFourn > 0) {
 	$object->fetchBySupplierInvoice($fkFactureFourn);
+} elseif ($fkFacture > 0) {
+	$object->fetchByCustomerInvoice($fkFacture);
 }
 if (!empty($object->fk_facture_fourn)) {
 	$fkFactureFourn = (int) $object->fk_facture_fourn;
 }
+if (!empty($object->fk_facture)) {
+	$fkFacture = (int) $object->fk_facture;
+}
 
 if (in_array($action, array('update', 'recalculate', 'generateaccounting', 'createsettlement', 'cancelsettlement', 'cancel'), true)) {
 	if (empty($_SESSION['newtoken']) || $token !== $_SESSION['newtoken']) {
-		accessforbidden('Bad token');
+		accessforbidden($langs->trans('KreaTaxBadToken'));
 	}
 }
 
@@ -81,8 +88,21 @@ if ($action === 'update' && $canWrite) {
 }
 
 if ($action === 'recalculate' && $user->hasRight('kreatax', 'withholding', 'recalculate')) {
-	$invoice = new FactureFournisseur($db);
-	if ($fkFactureFourn > 0 && $invoice->fetch($fkFactureFourn) > 0) {
+	if ($fkFacture > 0) {
+		$invoice = new Facture($db);
+		if ($invoice->fetch($fkFacture) > 0) {
+			$result = $object->recalculateFromCustomerInvoice($invoice, $user, array('force' => 1));
+			if ($result > 0) {
+				$object->fetch((int) $result);
+				setEventMessages($langs->trans('KreaTaxRecalculated'), null, 'mesgs');
+			} else {
+				setEventMessages($object->error, $object->errors, 'errors');
+			}
+		}
+	} else {
+		$invoice = new FactureFournisseur($db);
+	}
+	if ($fkFactureFourn > 0 && isset($invoice) && $invoice instanceof FactureFournisseur && $invoice->fetch($fkFactureFourn) > 0) {
 		$result = $object->recalculateFromSupplierInvoice($invoice, $user, array('force' => 1));
 		if ($result > 0) {
 			$object->fetch((int) $result);
@@ -95,7 +115,7 @@ if ($action === 'recalculate' && $user->hasRight('kreatax', 'withholding', 'reca
 
 if ($action === 'generateaccounting' && $user->hasRight('kreatax', 'accounting', 'generate')) {
 	$invoice = new FactureFournisseur($db);
-	if ($invoice->fetch((int) $object->fk_facture_fourn) > 0) {
+	if ($object->document_type === KreaTaxSupplierInvoice::DOCUMENT_TYPE_SUPPLIER && $invoice->fetch((int) $object->fk_facture_fourn) > 0) {
 		$invoice->fetch_thirdparty();
 		$accounting = new KreaTaxAccounting($db);
 		$result = $accounting->generateForSupplierInvoice($invoice, $object, $user);
@@ -110,7 +130,7 @@ if ($action === 'generateaccounting' && $user->hasRight('kreatax', 'accounting',
 
 if ($action === 'createsettlement' && $canCreateSettlement) {
 	$invoice = new FactureFournisseur($db);
-	if ($invoice->fetch((int) $object->fk_facture_fourn) > 0) {
+	if ($object->document_type === KreaTaxSupplierInvoice::DOCUMENT_TYPE_SUPPLIER && $invoice->fetch((int) $object->fk_facture_fourn) > 0) {
 		$invoice->fetch_thirdparty();
 		$settlement = new KreaTaxRetentionSettlement($db);
 		$result = $settlement->createSettlementForSupplierInvoice($invoice, $object, $user);
@@ -153,11 +173,16 @@ if (empty($object->id)) {
 	print '<div class="opacitymedium">'.$langs->trans('KreaTaxNoRecordYet').'</div>';
 	if ($fkFactureFourn > 0 && $user->hasRight('kreatax', 'withholding', 'recalculate')) {
 		print '<div class="tabsAction"><a class="butAction" href="'.$_SERVER['PHP_SELF'].'?fk_facture_fourn='.(int) $fkFactureFourn.'&action=recalculate&token='.$newToken.'">'.$langs->trans('KreaTaxCreateOrRecalculate').'</a></div>';
+	} elseif ($fkFacture > 0 && $user->hasRight('kreatax', 'withholding', 'recalculate')) {
+		print '<div class="tabsAction"><a class="butAction" href="'.$_SERVER['PHP_SELF'].'?fk_facture='.(int) $fkFacture.'&action=recalculate&token='.$newToken.'">'.$langs->trans('KreaTaxCreateOrRecalculate').'</a></div>';
 	}
 } else {
+	$isCustomerInvoice = ($object->document_type === KreaTaxSupplierInvoice::DOCUMENT_TYPE_CUSTOMER);
+	$invoiceUrl = $isCustomerInvoice ? DOL_URL_ROOT.'/compta/facture/card.php?facid='.(int) $object->fk_facture : DOL_URL_ROOT.'/fourn/facture/card.php?facid='.(int) $object->fk_facture_fourn;
+	$invoiceId = $isCustomerInvoice ? (int) $object->fk_facture : (int) $object->fk_facture_fourn;
 	print '<table class="border centpercent tableforfield">';
 	print '<tr><td>'.$langs->trans('KreaTaxCalculationStatus').'</td><td>'.dol_escape_htmltag($object->calculation_status).'</td><td>'.$langs->trans('KreaTaxLifecycleStatus').'</td><td>'.$langs->trans(kreatax_status_label($object->status)).'</td></tr>';
-	print '<tr><td>'.$langs->trans('Bill').'</td><td><a href="'.DOL_URL_ROOT.'/fourn/facture/card.php?facid='.(int) $object->fk_facture_fourn.'">'.((int) $object->fk_facture_fourn).'</a></td><td>'.$langs->trans('KreaTaxTaxType').'</td><td>'.dol_escape_htmltag($object->tax_type).'</td></tr>';
+	print '<tr><td>'.$langs->trans('Bill').'</td><td><a href="'.$invoiceUrl.'">'.$invoiceId.'</a></td><td>'.$langs->trans('KreaTaxTaxType').'</td><td>'.dol_escape_htmltag($object->tax_type).'</td></tr>';
 	print '<tr><td>'.$langs->trans('KreaTaxSupplierWithholdingEnabled').'</td><td>'.yn($object->supplier_withholding_enabled_snapshot).'</td><td>'.$langs->trans('KreaTaxTaxpayerType').'</td><td>'.dol_escape_htmltag($object->supplier_taxpayer_type_snapshot).'</td></tr>';
 	print '<tr><td>'.$langs->trans('KreaTaxSupplierDispensed').'</td><td>'.yn($object->supplier_dispensation_snapshot).'</td><td>'.$langs->trans('KreaTaxDispensationReason').'</td><td>'.dol_escape_htmltag($object->dispensation_reason_snapshot).'</td></tr>';
 	print '<tr><td>'.$langs->trans('KreaTaxInvoiceHT').'</td><td>'.price($object->total_invoice_ht).'</td><td>'.$langs->trans('KreaTaxInvoiceVAT').'</td><td>'.price($object->total_invoice_tva).'</td></tr>';
@@ -170,7 +195,7 @@ if (empty($object->id)) {
 	$invoiceForSettlement = new FactureFournisseur($db);
 	$settlement = new KreaTaxRetentionSettlement($db);
 	$settlementResult = $settlement->fetchByWithholding((int) $object->id);
-	if ($invoiceForSettlement->fetch((int) $object->fk_facture_fourn) > 0) {
+	if (!$isCustomerInvoice && $invoiceForSettlement->fetch((int) $object->fk_facture_fourn) > 0) {
 		$expectedRealBankPayment = $settlement->expectedRealBankPayment($invoiceForSettlement, $object);
 		$realPayments = $invoiceForSettlement->getSommePaiement();
 		print '<br><table class="border centpercent tableforfield">';
@@ -220,9 +245,9 @@ if (empty($object->id)) {
 
 	print '<div class="tabsAction">';
 	if ($user->hasRight('kreatax', 'withholding', 'recalculate')) print '<a class="butAction" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=recalculate&token='.$newToken.'">'.$langs->trans('KreaTaxRecalculate').'</a>';
-	if ($canCreateSettlement) print '<a class="butAction" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=createsettlement&token='.$newToken.'">'.$langs->trans('KreaTaxCreateRetentionSettlementNow').'</a>';
-	if ($user->hasRight('kreatax', 'accounting', 'generate')) print '<a class="butAction" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=generateaccounting&token='.$newToken.'">'.$langs->trans('KreaTaxGenerateAccounting').'</a>';
-	if ($canCancelSettlement) print '<a class="butActionDelete" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=cancelsettlement&token='.$newToken.'">'.$langs->trans('KreaTaxCancelRetentionSettlement').'</a>';
+	if (!$isCustomerInvoice && $canCreateSettlement) print '<a class="butAction" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=createsettlement&token='.$newToken.'">'.$langs->trans('KreaTaxCreateRetentionSettlementNow').'</a>';
+	if (!$isCustomerInvoice && $user->hasRight('kreatax', 'accounting', 'generate')) print '<a class="butAction" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=generateaccounting&token='.$newToken.'">'.$langs->trans('KreaTaxGenerateAccounting').'</a>';
+	if (!$isCustomerInvoice && $canCancelSettlement) print '<a class="butActionDelete" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=cancelsettlement&token='.$newToken.'">'.$langs->trans('KreaTaxCancelRetentionSettlement').'</a>';
 	if ($user->hasRight('kreatax', 'withholding', 'delete')) print '<a class="butActionDelete" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=cancel&token='.$newToken.'">'.$langs->trans('Cancel').'</a>';
 	print '</div>';
 }

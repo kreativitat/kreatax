@@ -32,8 +32,6 @@ class KreaTaxProductProfile extends CommonObject
 	public $withholding_category;
 	public $fk_default_rule;
 	public $taxable_base_percent;
-	public $notes;
-	public $active;
 	public $datec;
 	public $fk_user_creat;
 	public $fk_user_modif;
@@ -92,7 +90,7 @@ class KreaTaxProductProfile extends CommonObject
 		$this->entity = (int) $conf->entity;
 
 		$sql = "INSERT INTO ".MAIN_DB_PREFIX.$this->table_element;
-		$sql .= " (entity, fk_product, withholding_applicable, withholding_category, fk_default_rule, taxable_base_percent, notes, active, datec, fk_user_creat)";
+		$sql .= " (entity, fk_product, withholding_applicable, withholding_category, fk_default_rule, taxable_base_percent, datec, fk_user_creat)";
 		$sql .= " VALUES (";
 		$sql .= ((int) $this->entity).",";
 		$sql .= " ".((int) $this->fk_product).",";
@@ -100,8 +98,6 @@ class KreaTaxProductProfile extends CommonObject
 		$sql .= " '".$this->db->escape($this->withholding_category)."',";
 		$sql .= " ".($this->fk_default_rule ? (int) $this->fk_default_rule : 'null').",";
 		$sql .= " ".((float) $this->taxable_base_percent).",";
-		$sql .= " ".$this->sqlNullableString($this->notes).",";
-		$sql .= " ".((int) $this->active).",";
 		$sql .= " '".$this->db->idate(dol_now())."',";
 		$sql .= " ".((int) $user->id).")";
 
@@ -134,8 +130,6 @@ class KreaTaxProductProfile extends CommonObject
 		$sql .= " withholding_category = '".$this->db->escape($this->withholding_category)."',";
 		$sql .= " fk_default_rule = ".($this->fk_default_rule ? (int) $this->fk_default_rule : 'null').",";
 		$sql .= " taxable_base_percent = ".((float) $this->taxable_base_percent).",";
-		$sql .= " notes = ".$this->sqlNullableString($this->notes).",";
-		$sql .= " active = ".((int) $this->active).",";
 		$sql .= " fk_user_modif = ".((int) $user->id);
 		$sql .= " WHERE rowid = ".((int) $this->id)." AND entity = ".((int) $conf->entity);
 
@@ -183,7 +177,6 @@ class KreaTaxProductProfile extends CommonObject
 		$this->withholding_category = strtoupper(trim((string) $this->withholding_category));
 		$this->fk_default_rule = !empty($this->fk_default_rule) ? (int) $this->fk_default_rule : null;
 		$this->taxable_base_percent = ($this->taxable_base_percent === null || $this->taxable_base_percent === '') ? 100 : (float) $this->taxable_base_percent;
-		$this->active = ($this->active === null || $this->active === '') ? 1 : (!empty($this->active) ? 1 : 0);
 
 		if ($this->fk_product <= 0) {
 			$this->errors[] = 'Product/service id is required';
@@ -208,8 +201,10 @@ class KreaTaxProductProfile extends CommonObject
 			'NONE',
 			'IRS_CAT_B_ART151_PROFESSIONAL',
 			'IRS_CAT_B_OTHER',
+			'IRS_CAT_B_EBF58A_HIGH_VALUE',
 			'IRS_CAT_B_IP_OR_ARTISTIC',
 			'IRS_CAT_F_RENT',
+			'IRS_CAT_F_EBF45C_RENT',
 			'IRC_ART94_SERVICE',
 			'IRC_ART94_INTERMEDIATION',
 			'IRC_ART94_RENT',
@@ -220,9 +215,39 @@ class KreaTaxProductProfile extends CommonObject
 		);
 	}
 
+	/**
+	 * Return translated options for product/service withholding categories.
+	 *
+	 * @param Translate $langs Language handler
+	 * @return array<string,string>
+	 */
+	public static function withholdingCategoryOptions($langs)
+	{
+		$options = array();
+		foreach (self::withholdingCategories() as $category) {
+			$options[$category] = self::withholdingCategoryLabel($category, $langs);
+		}
+		return $options;
+	}
+
+	/**
+	 * Return translated label for a product/service withholding category code.
+	 *
+	 * @param string    $category Category code
+	 * @param Translate $langs    Language handler
+	 * @return string
+	 */
+	public static function withholdingCategoryLabel($category, $langs)
+	{
+		$category = strtoupper(trim((string) $category));
+		$key = 'KreaTaxWithholdingCategory'.$category;
+		$label = is_object($langs) ? $langs->transnoentitiesnoconv($key) : '';
+		return ($label === '' || $label === $key) ? $category : $label;
+	}
+
 	private function selectSql()
 	{
-		return "SELECT rowid, entity, fk_product, withholding_applicable, withholding_category, fk_default_rule, taxable_base_percent, notes, active, datec, fk_user_creat, fk_user_modif FROM ".MAIN_DB_PREFIX.$this->table_element;
+		return "SELECT rowid, entity, fk_product, withholding_applicable, withholding_category, fk_default_rule, taxable_base_percent, datec, fk_user_creat, fk_user_modif FROM ".MAIN_DB_PREFIX.$this->table_element;
 	}
 
 	private function fetchRecordWithSql($sql)
@@ -242,13 +267,5 @@ class KreaTaxProductProfile extends CommonObject
 		$this->id = (int) $obj->rowid;
 		$this->rowid = (int) $obj->rowid;
 		return 1;
-	}
-
-	private function sqlNullableString($value)
-	{
-		if ($value === null || $value === '') {
-			return 'null';
-		}
-		return "'".$this->db->escape($value)."'";
 	}
 }

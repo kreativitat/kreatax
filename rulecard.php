@@ -45,7 +45,7 @@ if ($id > 0) {
 } else {
 	$object->tax_type = 'IRS';
 	$object->base_percent = 100;
-	$object->allow_below_25_dispense = 1;
+	$object->allow_below_threshold_dispense = 1;
 	$object->active = 1;
 	$object->priority = 100;
 }
@@ -55,7 +55,7 @@ if ($action === 'save') {
 		accessforbidden();
 	}
 	if (empty($_SESSION['newtoken']) || $token !== $_SESSION['newtoken']) {
-		accessforbidden('Bad token');
+		accessforbidden($langs->trans('KreaTaxBadToken'));
 	}
 
 	$object->code = GETPOST('code', 'alphanohtml');
@@ -68,7 +68,7 @@ if ($action === 'save') {
 	$object->base_percent = price2num(GETPOST('base_percent', 'alphanohtml'), 'MU');
 	$object->legal_reference = GETPOST('legal_reference', 'restricthtml');
 	$object->is_final_withholding = GETPOSTINT('is_final_withholding');
-	$object->allow_below_25_dispense = GETPOSTINT('allow_below_25_dispense');
+	$object->allow_below_threshold_dispense = GETPOSTINT('allow_below_threshold_dispense');
 	$object->active = GETPOSTINT('active');
 	$object->auto_apply = GETPOSTINT('auto_apply');
 	$object->priority = GETPOSTINT('priority');
@@ -114,7 +114,7 @@ print '<tr><td>'.$langs->trans('KreaTaxRate').'</td><td><input class="flat maxwi
 print '<tr><td>'.$langs->trans('KreaTaxBasePercent').'</td><td><input class="flat maxwidth75" name="base_percent" value="'.dol_escape_htmltag(price($object->base_percent)).'"> %</td></tr>';
 print '<tr><td>'.$langs->trans('KreaTaxLegalReference').'</td><td><input class="flat minwidth500" name="legal_reference" value="'.dol_escape_htmltag($object->legal_reference).'"></td></tr>';
 print '<tr><td>'.$langs->trans('KreaTaxFinalWithholding').'</td><td>'.$form->selectyesno('is_final_withholding', $object->is_final_withholding, 1).'</td></tr>';
-print '<tr><td>'.$langs->trans('KreaTaxAllowBelow25Dispense').'</td><td>'.$form->selectyesno('allow_below_25_dispense', $object->allow_below_25_dispense, 1).'</td></tr>';
+print '<tr><td>'.$langs->trans('KreaTaxAllowBelowThresholdDispense').'</td><td>'.$form->selectyesno('allow_below_threshold_dispense', $object->allow_below_threshold_dispense, 1).'</td></tr>';
 print '<tr><td>'.$langs->trans('KreaTaxAutoApply').'</td><td>'.$form->selectyesno('auto_apply', $object->auto_apply, 1).'</td></tr>';
 print '<tr><td>'.$langs->trans('KreaTaxPriority').'</td><td><input class="flat maxwidth75" name="priority" value="'.((int) $object->priority).'"></td></tr>';
 print '<tr><td>'.$langs->trans('Status').'</td><td>'.$form->selectyesno('active', $object->active, 1).'</td></tr>';

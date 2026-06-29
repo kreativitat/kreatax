@@ -51,7 +51,7 @@ print '<div class="fichecenter">';
 print '<table class="noborder centpercent">';
 print '<tr class="liste_titre"><td colspan="6">'.$langs->trans('Filters').'</td></tr>';
 print '<tr class="oddeven">';
-print '<td>'.$langs->trans('Supplier').'</td><td>'.$form->select_company($searchSocid, 'search_socid', 's.fournisseur = 1', 1, 0, 0, array(), 0, 'minwidth200').'</td>';
+print '<td>'.$langs->trans('Company').'</td><td>'.$form->select_company($searchSocid, 'search_socid', '', 1, 0, 0, array(), 0, 'minwidth200').'</td>';
 print '<td>'.$langs->trans('DateStart').'</td><td><input class="flat" type="date" name="date_start" value="'.dol_escape_htmltag($dateStart).'"></td>';
 print '<td>'.$langs->trans('DateEnd').'</td><td><input class="flat" type="date" name="date_end" value="'.dol_escape_htmltag($dateEnd).'"></td>';
 print '</tr>';
@@ -77,11 +77,12 @@ print '</tr>';
 print '</table></div>';
 print '</form>';
 
-$sql = "SELECT k.rowid, k.fk_facture_fourn, k.fk_soc, k.tax_type, k.total_eligible_ht, k.total_taxable_base, k.total_withholding, k.net_payable, k.amount, k.source, k.status, k.calculation_status, k.supplier_dispensation_snapshot,";
-$sql .= " f.ref as invoice_ref, f.datef as invoice_date, f.total_ttc, s.nom as supplier_name, s.tva_intra,";
+$sql = "SELECT k.rowid, k.document_type, k.fk_facture_fourn, k.fk_facture, k.fk_soc, k.tax_type, k.total_eligible_ht, k.total_taxable_base, k.total_withholding, k.net_payable, k.amount, k.source, k.status, k.calculation_status, k.supplier_dispensation_snapshot,";
+$sql .= " COALESCE(ff.ref, fc.ref) as invoice_ref, COALESCE(ff.datef, fc.datef) as invoice_date, COALESCE(ff.total_ttc, fc.total_ttc) as total_ttc, s.nom as company_name, s.tva_intra,";
 $sql .= " rs.rowid as settlement_id, rs.status as settlement_status, rs.bookkeeping_generated, rs.amount as settlement_amount";
 $sql .= " FROM ".MAIN_DB_PREFIX."kreatax_supplier_invoice as k";
-$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."facture_fourn as f ON f.rowid = k.fk_facture_fourn";
+$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."facture_fourn as ff ON ff.rowid = k.fk_facture_fourn AND k.document_type = 'supplier_invoice'";
+$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."facture as fc ON fc.rowid = k.fk_facture AND k.document_type = 'customer_invoice'";
 $sql .= " LEFT JOIN ".MAIN_DB_PREFIX."societe as s ON s.rowid = k.fk_soc";
 $sql .= " LEFT JOIN ".MAIN_DB_PREFIX."kreatax_retention_settlement as rs ON rs.fk_kreatax_supplier_invoice = k.rowid AND rs.entity = k.entity";
 $sql .= " WHERE k.entity = ".((int) $conf->entity);
@@ -111,10 +112,10 @@ if ($searchPendingReview) {
 	$sql .= " AND k.calculation_status IN ('PENDING_LINES', 'NO_SUPPLIER_PROFILE', 'MISSING_RULE', 'ERROR')";
 }
 if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $dateStart)) {
-	$sql .= " AND f.datef >= '".$db->escape($dateStart)."'";
+	$sql .= " AND COALESCE(ff.datef, fc.datef) >= '".$db->escape($dateStart)."'";
 }
 if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $dateEnd)) {
-	$sql .= " AND f.datef <= '".$db->escape($dateEnd)."'";
+	$sql .= " AND COALESCE(ff.datef, fc.datef) <= '".$db->escape($dateEnd)."'";
 }
 $sql .= " ORDER BY k.rowid DESC";
 
@@ -125,15 +126,18 @@ if (!$resql) {
 	print '<div class="div-table-responsive">';
 	print '<table class="tagtable liste">';
 	print '<tr class="liste_titre">';
-	print '<th>'.$langs->trans('Supplier').'</th><th>'.$langs->trans('KreaTaxSupplierNIF').'</th><th>'.$langs->trans('Bill').'</th><th>'.$langs->trans('Date').'</th>';
+	print '<th>'.$langs->trans('Company').'</th><th>'.$langs->trans('KreaTaxSupplierNIF').'</th><th>'.$langs->trans('Bill').'</th><th>'.$langs->trans('Date').'</th>';
 	print '<th>'.$langs->trans('KreaTaxTaxType').'</th><th>'.$langs->trans('KreaTaxCalculationStatus').'</th><th class="right">'.$langs->trans('KreaTaxEligibleHT').'</th><th class="right">'.$langs->trans('KreaTaxTaxableBase').'</th><th class="right">'.$langs->trans('KreaTaxWithheldAmount').'</th><th class="right">'.$langs->trans('KreaTaxNetPayable').'</th>';
 	print '<th>'.$langs->trans('KreaTaxSettlementStatus').'</th><th>'.$langs->trans('KreaTaxSupplierDispensed').'</th><th>'.$langs->trans('KreaTaxAccountingGenerated').'</th><th>&nbsp;</th>';
 	print '</tr>';
 	while ($obj = $db->fetch_object($resql)) {
 		print '<tr class="oddeven">';
-		print '<td>'.dol_escape_htmltag($obj->supplier_name).'</td>';
+		$invoiceLink = ((string) $obj->document_type === KreaTaxSupplierInvoice::DOCUMENT_TYPE_CUSTOMER)
+			? DOL_URL_ROOT.'/compta/facture/card.php?facid='.(int) $obj->fk_facture
+			: DOL_URL_ROOT.'/fourn/facture/card.php?facid='.(int) $obj->fk_facture_fourn;
+		print '<td>'.dol_escape_htmltag($obj->company_name).'</td>';
 		print '<td>'.dol_escape_htmltag($obj->tva_intra).'</td>';
-		print '<td><a href="'.DOL_URL_ROOT.'/fourn/facture/card.php?facid='.(int) $obj->fk_facture_fourn.'">'.dol_escape_htmltag($obj->invoice_ref).'</a></td>';
+		print '<td><a href="'.$invoiceLink.'">'.dol_escape_htmltag($obj->invoice_ref).'</a></td>';
 		print '<td>'.dol_print_date($db->jdate($obj->invoice_date), 'day').'</td>';
 		print '<td>'.dol_escape_htmltag($obj->tax_type).'</td>';
 		print '<td>'.dol_escape_htmltag($obj->calculation_status).'</td>';

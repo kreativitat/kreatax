@@ -10,8 +10,10 @@ CREATE TABLE llx_kreatax_supplier_invoice_line
   rowid integer NOT NULL AUTO_INCREMENT PRIMARY KEY,
   entity integer DEFAULT 1 NOT NULL,
   fk_kreatax_supplier_invoice integer NOT NULL,
-  fk_facture_fourn integer NOT NULL,
-  fk_facture_fourn_det integer NOT NULL,
+  fk_facture_fourn integer DEFAULT 0 NOT NULL,
+  fk_facture_fourn_det integer DEFAULT 0 NOT NULL,
+  fk_facture integer DEFAULT 0 NOT NULL,
+  fk_facture_det integer DEFAULT 0 NOT NULL,
   fk_product integer,
   line_description text,
   withholding_applicable tinyint DEFAULT 0 NOT NULL,
@@ -32,5 +34,7 @@ CREATE TABLE llx_kreatax_supplier_invoice_line
   INDEX idx_kreatax_supplier_invoice_line_header (fk_kreatax_supplier_invoice),
   INDEX idx_kreatax_supplier_invoice_line_invoice (fk_facture_fourn),
   INDEX idx_kreatax_supplier_invoice_line_invoiceline (fk_facture_fourn_det),
+  INDEX idx_kreatax_supplier_invoice_line_customer_invoice (fk_facture),
+  INDEX idx_kreatax_supplier_invoice_line_customer_line (fk_facture_det),
   INDEX idx_kreatax_supplier_invoice_line_product (fk_product)
 ) ENGINE=innodb;

@@ -40,12 +40,12 @@ $canWrite = $user->hasRight('kreatax', 'supplierprofile', 'write') || $user->has
 $form = new Form($db);
 
 if ($fkSoc <= 0) {
-	accessforbidden('Supplier id is required');
+	accessforbidden($langs->trans('KreaTaxSupplierIdRequired'));
 }
 
 $thirdparty = new Societe($db);
 if ($thirdparty->fetch($fkSoc) <= 0) {
-	accessforbidden('Supplier not found');
+	accessforbidden($langs->trans('KreaTaxSupplierNotFound'));
 }
 
 $profile = new KreaTaxSupplierProfile($db);
@@ -77,7 +77,7 @@ if ($action === 'save') {
 		accessforbidden();
 	}
 	if (empty($_SESSION['newtoken']) || $token !== $_SESSION['newtoken']) {
-		accessforbidden('Bad token');
+		accessforbidden($langs->trans('KreaTaxBadToken'));
 	}
 
 	$profile->fk_soc = $fkSoc;

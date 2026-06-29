@@ -19,7 +19,7 @@ CREATE TABLE llx_kreatax_rule
   base_percent double(8,4) DEFAULT 100 NOT NULL,
   legal_reference varchar(255),
   is_final_withholding tinyint DEFAULT 0 NOT NULL,
-  allow_below_25_dispense tinyint DEFAULT 1 NOT NULL,
+  allow_below_threshold_dispense tinyint DEFAULT 1 NOT NULL,
   active tinyint DEFAULT 1 NOT NULL,
   auto_apply tinyint DEFAULT 0 NOT NULL,
   priority integer DEFAULT 100 NOT NULL,

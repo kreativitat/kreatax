@@ -57,7 +57,7 @@ top_httphead('application/json');
 
 if (!isModEnabled('kreatax')) {
 	http_response_code(403);
-	print json_encode(array('error' => 'KreaTax module is not enabled'));
+	print json_encode(array('error' => $langs->transnoentitiesnoconv('KreaTaxModuleNotEnabled')));
 	exit;
 }
 if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATAX_RETENTION_ENABLED', 0)) {
@@ -71,7 +71,7 @@ if (getDolGlobalInt('KREATAX_RETENTION_DISABLED', 0) || !getDolGlobalInt('KREATA
 
 if ($user->socid > 0) {
 	http_response_code(403);
-	print json_encode(array('error' => 'External users are not allowed to access KreaTax supplier payment adjustments'));
+	print json_encode(array('error' => $langs->transnoentitiesnoconv('KreaTaxExternalUsersNotAllowedPaymentAdjustments')));
 	exit;
 }
 
@@ -79,7 +79,7 @@ $usercanreadsupplierinvoice = ($user->hasRight('fournisseur', 'facture', 'lire')
 $usercancreatesupplierinvoicepayment = ($user->hasRight('fournisseur', 'facture', 'creer') || $user->hasRight('supplier_invoice', 'creer'));
 if (!$usercanreadsupplierinvoice && !$usercancreatesupplierinvoicepayment) {
 	http_response_code(403);
-	print json_encode(array('error' => 'Permission denied'));
+	print json_encode(array('error' => $langs->transnoentitiesnoconv('KreaTaxPermissionDenied')));
 	exit;
 }
 

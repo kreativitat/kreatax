@@ -1,5 +1,442 @@
 # KreaTax ChangeLog
 
+## [1.26.7] - 2026-06-29
+
+### Fixed
+- Applied immediate product-card visibility refresh to every KreaTax product field so all tax-section filters react to unsaved form changes before the final product save.
+
+## [1.26.6] - 2026-06-29
+
+### Fixed
+- Made product-card IABA subtype filtering react immediately to unsaved form changes, including Dolibarr checkbox fallbacks and enhanced select controls, while preserving final persistence through the normal product card save.
+
+## [1.26.5] - 2026-06-29
+
+### Changed
+- Removed the bold styling from product-card KreaTax subsection titles while preserving the section separators.
+
+## [1.26.4] - 2026-06-29
+
+### Changed
+- Adjusted product-card KreaTax section separators so each feature title is visually attached to its own on/off field instead of appearing before the separator for the following section.
+
+## [1.26.3] - 2026-06-29
+
+### Changed
+- Grouped KreaTax product-card tax settings by feature and made IABA subtype fields mutually exclusive in the UI so only the selected alcohol, sweetened drink, liquid concentrate, solid concentrate, or legacy manual settings are shown.
+
+## [1.26.2] - 2026-06-29
+
+### Removed
+- Removed obsolete local build helper files so release packaging remains handled by Dolibarr's native module build process.
+
+## [1.26.1] - 2026-06-29
+
+### Security
+- Restricted KreaTax REST social-charge creation and defaults endpoints to authenticated internal API users with the required Dolibarr tax charge permissions.
+- Prevented private maintainer files and generated release artifacts from being included by the default module package build script.
+
+## [1.26.0] - 2026-06-29
+
+### Added
+- Added Dolibarr-native clickable help tooltips to all KreaTax admin setup tabs and the about page module information sections.
+
+## [1.25.3] - 2026-06-29
+
+### Changed
+- Removed the secondary shared-asset logo strip from the KreaTax about page bottom branding block.
+
+## [1.25.2] - 2026-06-29
+
+### Changed
+- Reworked the KreaTax about page composition to match the DoliZSynch long-form module overview style with a bottom branding and module facts block.
+
+## [1.25.1] - 2026-06-29
+
+### Changed
+- Reworked the KreaTax about page with shared Kreativität Works visual assets and removed the setup action buttons.
+
+## [1.25.0] - 2026-06-29
+
+### Added
+- Added EcoValor product classification metadata for management scheme, waste stream, material/category, packaging type, ecomodulation status, and tariff source reference.
+- Extended generated EcoValor visible lines with auditable classification and rate-source details.
+- Extended the EcoValor API update endpoint to accept and validate classification metadata.
+
+### Changed
+- Clarified EcoValor setup and product labels so rates are treated as company-managed producer-responsibility tariff values instead of universal statutory rates.
+- Documented EcoValor implementation boundaries, calculation inputs, and source references for maintainers.
+
+## [1.24.0] - 2026-06-29
+
+### Added
+- Added current CIRS reduced withholding rule coverage for EBF article 58-A high value-added category B activities and EBF article 45-C category F rents.
+
+### Fixed
+- Applied the configured empty-invoice withholding calculation status instead of storing it as the calculation message.
+- Prevented simplified supplier-rate withholding from applying the below-threshold dispensation to final or non-dispensable rules.
+- Rewrote supplier payment adjustment logic to subtract only outstanding retention not already settled.
+- Scoped legacy activation and allversions status/profile updates with explicit entity criteria for multicompany-safe upgrade discipline.
+
+## [1.23.1] - 2026-06-29
+
+### Changed
+- Renamed the IABA setup page entry point from `admin/iec.php` to `admin/iaba.php` and updated KreaTax admin/about navigation to use the new route.
+
+## [1.23.0] - 2026-06-29
+
+### Added
+- Added a configurable IABA category-rate engine for visible excise lines covering beer, wine, other fermented drinks, intermediate products, spirits, ethyl alcohol, sweetened non-alcoholic drinks, and liquid or solid concentrates.
+- Added IABA product classification fields for category, region, ABV, Plato degree, sugar content, solid concentrate net weight, added sugar/sweetener status, exemption status, and explicit legal reduction flags.
+
+### Changed
+- Renamed the user-facing IEC setup, product fields, generated line labels, and about-page references to IABA while preserving legacy internal constants and extrafield keys for upgrade compatibility.
+- Changed generated IABA lines to calculate per sold product unit from configured category rates instead of assuming every product uses a flat rate per litre.
+
+## [1.22.1] - 2026-06-29
+
+### Changed
+- Removed the read-only below-threshold calculation status row from retention setup so the page only shows actionable configuration values.
+
+## [1.22.0] - 2026-06-29
+
+### Changed
+- Renamed active below-threshold dispensation constants, rule fields, setup inputs, SQL schema, and stored calculation statuses from `BELOW_25` naming to threshold-based naming while migrating existing configuration and rule data.
+
+## [1.21.15] - 2026-06-29
+
+### Changed
+- Replaced the active below-threshold dispensation status shown in setup and written by new calculations with `DISPENSED_BELOW_THRESHOLD`, while keeping `DISPENSED_BELOW_25` valid for legacy records.
+
+## [1.21.14] - 2026-06-29
+
+### Changed
+- Added an entity-scoped configurable withholding dispensation threshold so the former EUR 25 comparison can be changed from retention setup without code changes.
+
+## [1.21.13] - 2026-06-28
+
+### Changed
+- Exposed the `DISPENSED_BELOW_25` calculation status on the retention setup page next to the below-25 EUR dispensation control.
+
+## [1.21.12] - 2026-06-28
+
+### Fixed
+- Rendered line-level withholding notes server-side in Dolibarr's post-description line hook so invoice lines no longer depend on JavaScript timing to show KreaTax retention markers.
+
+## [1.21.11] - 2026-06-28
+
+### Fixed
+- Moved line-level withholding note injection to the same object-line rendering hook used by the Taxa Volta presentation so supplier invoice cards render retention notes with the line table.
+
+## [1.21.10] - 2026-06-28
+
+### Changed
+- Changed line-level withholding display on customer and supplier invoice cards from badges to Taxa Volta-style muted notes under the invoice line description.
+
+## [1.21.9] - 2026-06-28
+
+### Fixed
+- Restored line-level withholding badges on customer and supplier invoice cards by rendering KreaTax retention markers directly from Dolibarr's object-line view hook.
+
+## [1.21.8] - 2026-06-28
+
+### Changed
+- Removed the internal EcoFee product cost synchronization debug option from the EcoFee setup form and dropped its user-facing translations while keeping the maintainer diagnostic constant available internally.
+
+## [1.21.7] - 2026-06-28
+
+### Changed
+- Reworked the module about page into a Portuguese-tax-specific explanatory and commercial positioning page covering withholding, visible fiscal lines, AT e-Fatura reconciliation, production assurances, and support options.
+
+## [1.21.6] - 2026-06-28
+
+### Changed
+- Renamed the Portuguese KreaTaxMatch setup page title from `Configuração KreaTaxMatch` to `Conciliação Fiscal`.
+
+## [1.21.5] - 2026-06-28
+
+### Changed
+- Prefilled empty retention setup accounting fields with common Portuguese defaults for IRS withholding, IRC withholding, and miscellaneous journal configuration while preserving explicit validation against active current-entity accounting data on save.
+
+## [1.21.4] - 2026-06-28
+
+### Changed
+- Removed the diagnostic debug controls from the KreaTax setup page while keeping the internal debug constants available for maintainer-level runtime diagnostics.
+
+## [1.21.3] - 2026-06-28
+
+### Changed
+- Prefilled the withholding IRS account, withholding IRC account, and withholding journal setup fields from active current-entity accounting accounts and miscellaneous journals, using native Dolibarr accountancy selectors without silently writing constants on page load.
+
+## [1.21.2] - 2026-06-28
+
+### Changed
+- Kept the Conciliação Fiscal Billing left-menu entry visible regardless of the KreaTaxMatch feature switch, while retaining disabled-state protection on cron and direct reconciliation pages.
+
+## [1.21.1] - 2026-06-28
+
+### Changed
+- Removed the internal retention settlement payment mode code from the setup form because `KREATAX_RETENTION` is a KreaTax settlement marker, not an active Dolibarr payment dictionary entry.
+
+## [1.21.0] - 2026-06-28
+
+### Added
+- Added a Dolibarr-style enable/disable switch for KreaTaxMatch fiscal reconciliation setup, including menu, cron, and direct page access gating.
+
+### Changed
+- Aligned the KreaTaxMatch admin setup layout with the other KreaTax setup tabs.
+
+## [1.20.4] - 2026-06-28
+
+### Changed
+- Replaced raw setup text inputs for default retention statuses, missing product/service profile behavior, default IRS/IRC rules, and retention settlement payment mode with constrained selectable inputs.
+- Added setup validation for selectable KreaTax configuration values so invalid posted constants are rejected before persistence.
+
+## [1.20.3] - 2026-06-28
+
+### Fixed
+- Preserved KreaTax tax activation and setup constants across module reloads by keeping descriptor-managed configuration values during module deactivation.
+
+## [1.20.2] - 2026-06-28
+
+### Changed
+- Formatted the Taxa Volta deposit amount setup value with exactly two decimal places when displayed and saved.
+
+## [1.20.1] - 2026-06-28
+
+### Changed
+- Removed the Taxa Volta deposit product reference from the setup form, keeping `VOLTA_DEP` as the internal SDR deposit product/service convention through the existing `KREATAX_VOLTA_PRODUCT_REF` default.
+
+## [1.20.0] - 2026-06-28
+
+### Added
+- Added IEC visible-line automation with setup controls, product extrafields for IEC eligibility, taxable liters, rate per liter, IEC type, and optional generated-line label.
+- Added IEC child-line generation that uses taxable liters as quantity, IEC rate per liter as unit price, and inherits the parent product VAT/local-tax treatment so IEC is included in the VAT taxable base.
+
+### Changed
+- Extended the KreaTax visible-fee child-line engine to synchronize multiple generated fiscal lines per source product line, allowing IEC to coexist with Taxa Volta and EcoValor without deleting valid sibling lines.
+
+## [1.19.2] - 2026-06-28
+
+### Changed
+- Reordered the grouped Taxa Volta parent-line note so the SDR deposit amount appears immediately after `Depósito SDR` with the euro symbol before the non-taxable legal notice.
+
+## [1.19.1] - 2026-06-28
+
+### Fixed
+- Restored native Dolibarr document line rendering for Taxa Volta grouped mode by removing the hook-level line replacement that could break document cards.
+- Moved Taxa Volta grouped-card presentation to a non-blocking object-line view script that hides grouped deposit rows, updates displayed parent totals, and removes only the visible M99 suffix.
+
+## [1.19.0] - 2026-06-28
+
+### Added
+- Merged the KreaTaxMatch AT e-Fatura reconciliation workspace into KreaTax, including KreaTax-owned pages, permissions, setup tab, cron synchronization, translations, and preserved staging tables.
+
+### Changed
+- Rewired Tax Match activation, menu access, cron execution, and permission checks to use the KreaTax module while keeping existing `KREATAXMATCH_*` constants and `llx_kreataxmatch_*` storage for backward compatibility.
+
+## [1.18.2] - 2026-06-27
+
+### Fixed
+- Replaced the Taxa Volta grouped card display with native Dolibarr line rendering hooks so the displayed parent product line total includes linked SDR deposit amounts server-side.
+- Included previously independent Taxa Volta rows in grouped display when their parent line is stored in KreaTax line extraparams.
+
+## [1.18.1] - 2026-06-27
+
+### Fixed
+- Applied the Taxa Volta grouped presentation mode on document cards by rolling the generated SDR deposit into the displayed parent product line total while keeping the underlying deposit line fiscally separate.
+- Hid the M99 suffix from the visible VAT cell for generated Taxa Volta rows while preserving the stored VAT source code for tax export integrity.
+
+## [1.18.0] - 2026-06-27
+
+### Added
+- Added a Taxa Volta setup option to group generated non-taxable SDR deposit lines under the source product line or keep them as independent deposit lines while preserving parent-line lifecycle synchronization.
+
+### Changed
+- Changed the default generated Taxa Volta line label to the SDR non-taxable legal notice.
+
+## [1.17.2] - 2026-06-27
+
+### Changed
+- Updated the Taxa Volta integration notes to document the fixed non-taxable M99 deposit treatment.
+
+### Fixed
+- Forced generated Taxa Volta deposit lines to use VAT 0 with exemption code M99 and zero local taxes, regardless of the configured deposit product tax settings.
+
+### Removed
+- Removed the invalid Taxa Volta setup option that allowed deposit lines to inherit VAT/local taxes from the configured deposit product.
+
+## [1.17.1] - 2026-06-27
+
+### Changed
+- Removed KreaTax product-card setup rows and KreaTax-managed product extrafields from product view mode while keeping them available in create/edit mode.
+
+## [1.17.0] - 2026-06-27
+
+### Changed
+- Made product withholding applicability the single product-level control for whether a product participates in withholding calculation, preserving previously inactive product profiles by migrating them to not withholding-applicable before dropping the legacy column.
+
+### Removed
+- Removed the redundant product withholding profile active switch from the product card, standalone product profile page, DAO persistence, install SQL, and upgrade schema.
+
+## [1.16.0] - 2026-06-27
+
+### Added
+- Added Dolibarr-style help tooltips to KreaTax product-card retention, EcoValor, and Taxa Volta fields.
+
+## [1.15.4] - 2026-06-27
+
+### Fixed
+- Reverted the Taxa Volta product-card/extrafield POST normalization introduced in 1.15.2 because mutating Dolibarr request data in the hook could break product-card rendering and save flow.
+- Escaped literal percent signs in translated withholding rule option labels so Dolibarr translation formatting does not break product-card rendering.
+
+## [1.15.3] - 2026-06-27
+
+### Fixed
+- Hardened product-card KreaTax row grouping so repeated DOM passes cannot disturb page layout, and limited Taxa Volta container normalization to posted product-card data.
+
+## [1.15.2] - 2026-06-27
+
+### Fixed
+- Removed internal rule codes from product default withholding rule option labels.
+- Normalized Taxa Volta containers-per-product-unit values to positive integers before product-card and extrafield persistence.
+
+## [1.15.1] - 2026-06-27
+
+### Fixed
+- Translated product withholding category and built-in default rule option labels on product profile inputs while preserving stable stored codes.
+
+## [1.15.0] - 2026-06-27
+
+### Removed
+- Removed the product withholding profile notes field from the product card, standalone product profile page, DAO persistence, install SQL, and upgrade schema.
+
+## [1.14.5] - 2026-06-27
+
+### Fixed
+- Grouped native product-card retention profile rows together with EcoValor and Taxa Volta rows under the KreaTax section instead of leaving them at the hook output position.
+
+## [1.14.4] - 2026-06-27
+
+### Fixed
+- Restored inline product-card retention profile rows inside the KreaTax section by using product-profile permissions for product cards and allowing the separator script to locate native KreaTax profile fields.
+
+## [1.14.3] - 2026-06-27
+
+### Changed
+- Changed the Taxa Volta containers-per-product-unit product extrafield from decimal to integer and normalized Volta child-line quantity calculation to whole container counts.
+
+## [1.14.2] - 2026-06-27
+
+### Fixed
+- Loaded KreaTax translations before rendering the product-card separator so the section title shows `KreaTax` instead of the raw `ModuleKreaTaxName` key when retention is disabled.
+
+## [1.14.1] - 2026-06-27
+
+### Fixed
+- Hid inactive KreaTax product-card sections so EcoValor, Taxa Volta, and product withholding profile fields appear only when their corresponding feature is enabled, with the KreaTax separator hidden when no product-card KreaTax feature is active.
+
+## [1.14.0] - 2026-06-27
+
+### Added
+- Added a Taxa Volta product extrafield for the number of refundable containers per sold product unit.
+
+### Changed
+- Calculated Taxa Volta child-line quantity as commercial line quantity multiplied by the configured container count, so a 24-bottle pack generates 24 deposit units at the configured deposit amount.
+
+## [1.13.5] - 2026-06-27
+
+### Changed
+- Displayed each inline KreaTax product profile setting on its own native product-card row under the KreaTax section separator.
+
+## [1.13.4] - 2026-06-27
+
+### Changed
+- Rendered inline product-card KreaTax profile fields as native field rows instead of a nested table and renamed the product-card KreaTax section separator from EcoValor to KreaTax.
+
+## [1.13.3] - 2026-06-27
+
+### Changed
+- Aligned the inline KreaTax product profile fields with the native product card edit/save flow, removing the separate KreaTax profile form, action, and save button.
+
+## [1.13.2] - 2026-06-27
+
+### Changed
+- Moved KreaTax product withholding profile editing into the native product card hook so product profiles can be configured directly on the product card instead of opening the separate product profile page.
+
+## [1.13.1] - 2026-06-27
+
+### Fixed
+- Restored the Dolibarr module list to a single valid KreaTax setup cog by keeping only the canonical setup page in `config_page_url`; EcoValor and Taxa Volta remain available through setup-page tabs.
+
+## [1.13.0] - 2026-06-27
+
+### Added
+- Split Taxa Volta from EcoValor configuration with dedicated Volta document switches, product eligibility extrafields, deposit product reference, and configurable default deposit amount of 0.10 EUR.
+
+### Changed
+- Updated the visible-fee child-line engine to use a separate Taxa Volta special code and fixed per-unit Volta amount instead of EcoValor product rate/basis settings.
+
+## [1.12.0] - 2026-06-27
+
+### Added
+- Added a dedicated Taxa Volta setup tab with an entity-scoped on/off switch and document-family automation controls.
+- Allowed the KreaTax visible-fee child-line engine, product extrafields, hooks, and API synchronization to run when Taxa Volta is enabled independently of the generic EcoFee switch.
+
+## [1.11.0] - 2026-06-27
+
+### Added
+- Documented the Taxa Volta deposit/reimbursement integration strategy using the existing EcoFee child-line engine with fixed per-unit deposit lines linked to their parent commercial lines.
+- Added an EcoFee setup option to use the configured fee line product VAT and local-tax settings instead of inheriting the parent line taxes, allowing Volta deposit lines to use a dedicated `VOLTA_DEP` product tax treatment.
+
+## [1.10.1] - 2026-06-27
+
+### Changed
+- Refactored the retention setup page into invoice automation, profiles and rules, supplier settlement/accounting, and diagnostics sections so customer and supplier invoice retention settings are separated clearly.
+- Updated setup labels that previously implied supplier-only profile and simplified-rate behavior.
+
+## [1.10.0] - 2026-06-27
+
+### Added
+- Added customer invoice retention records using the existing KreaTax withholding engine, entity-scoped document type separation, customer invoice lifecycle triggers, customer invoice tab access, card display, list display, and line-level retention badges.
+
+### Changed
+- Extended the withholding schema with customer invoice header and line references while preserving supplier invoice records and settlement behavior.
+- Updated invoice-retention labels that previously implied supplier-only automatic insertion and validation.
+
+## [1.9.1] - 2026-06-27
+
+### Changed
+- Completed the Portugal Portuguese module translations for retention, profile, rule, payment guidance, setup, EcoFee, permission, extrafield, and module-owned error labels.
+- Routed KreaTax permission and EcoFee product extrafield labels through language keys so they can be translated by Dolibarr language files.
+
+## [1.9.0] - 2026-06-27
+
+### Added
+- Integrated KreaEcoFee EcoValor visible-fee automation into KreaTax as an independently switchable EcoFee feature.
+- Added KreaTax-managed EcoFee product extrafields, document-line synchronization triggers, product cost synchronization, and EcoValor API endpoints while preserving existing KreaEcoFee field keys for compatibility.
+- Added a dedicated EcoFee setup tab for visible-fee configuration inside KreaTax.
+
+### Changed
+- Routed EcoFee setup through the KreaTax setup page with an entity-scoped `KREATAX_ECOFEE_ENABLED` switch and retained the legacy `KREAECOFEE_*` operational constants for existing installations.
+- Kept the EcoFee setup tab visible while hiding EcoFee configuration options until the feature is enabled, leaving the feature switch accessible.
+- Renamed the retention setup tab to `Retenções na Fonte` and the EcoFee tab to `EcoValor`.
+- Refactored the retention setup page to match the EcoValor setup layout and removed EcoValor controls from the retention tab.
+- Matched the `Retenções na Fonte` setup page to the EcoValor setup layout, with a single Save button below the configuration table.
+- Added the KreaTax retention amount to the native supplier invoice totals table.
+- Marked withholding-applicable supplier invoice lines in the native line table.
+- Removed the percent icon from KreaTax setup headers and menu metadata.
+- Declared the legacy KreaEcoFee module as a KreaTax conflict to prevent duplicate visible-fee automation when both codebases are present.
+
+### Removed
+- Removed the direct KreaTax record button from the native supplier invoice card summary block.
+- Removed the KreaTax summary row from the native supplier invoice card now that the retention is displayed in the totals table.
+
+### Fixed
+- Removed unsafe raw percent signs from KreaTax translation labels so Dolibarr translation formatting does not stop the retention setup page before rendering the Save button.
+- Stopped automatic KreaTax withholding from creating or blocking supplier invoices when no supplier profile is configured.
+- Fixed the supplier invoice totals-table retention label so accented characters render as text instead of HTML entities.
+
 ## [1.8.4] - 2026-06-26
 
 ### Fixed

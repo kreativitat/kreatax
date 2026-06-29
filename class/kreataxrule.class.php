@@ -37,7 +37,7 @@ class KreaTaxRule extends CommonObject
 	public $base_percent;
 	public $legal_reference;
 	public $is_final_withholding;
-	public $allow_below_25_dispense;
+	public $allow_below_threshold_dispense;
 	public $active;
 	public $auto_apply;
 	public $priority;
@@ -156,6 +156,23 @@ class KreaTaxRule extends CommonObject
 	}
 
 	/**
+	 * Return display label for select lists.
+	 *
+	 * @param Translate $langs Language handler
+	 * @return string
+	 */
+	public function displayLabel($langs)
+	{
+		$label = (string) $this->label;
+		$key = 'KreaTaxRuleCode'.(string) $this->code;
+		$translated = is_object($langs) ? $langs->transnoentitiesnoconv($key) : '';
+		if ($translated !== '' && $translated !== $key) {
+			$label = $translated;
+		}
+		return $label !== '' ? $label : (string) $this->code;
+	}
+
+	/**
 	 * Return all rules in current entity.
 	 *
 	 * @return KreaTaxRule[]
@@ -198,7 +215,7 @@ class KreaTaxRule extends CommonObject
 		$this->entity = (int) $conf->entity;
 
 		$sql = "INSERT INTO ".MAIN_DB_PREFIX.$this->table_element;
-		$sql .= " (entity, code, label, tax_type, income_category, applies_to_taxpayer_type, applies_to_product_category, rate, base_percent, legal_reference, is_final_withholding, allow_below_25_dispense, active, auto_apply, priority, datec, fk_user_creat)";
+		$sql .= " (entity, code, label, tax_type, income_category, applies_to_taxpayer_type, applies_to_product_category, rate, base_percent, legal_reference, is_final_withholding, allow_below_threshold_dispense, active, auto_apply, priority, datec, fk_user_creat)";
 		$sql .= " VALUES (";
 		$sql .= ((int) $this->entity).",";
 		$sql .= " '".$this->db->escape($this->code)."',";
@@ -211,7 +228,7 @@ class KreaTaxRule extends CommonObject
 		$sql .= " ".((float) $this->base_percent).",";
 		$sql .= " ".$this->sqlNullableString($this->legal_reference).",";
 		$sql .= " ".((int) $this->is_final_withholding).",";
-		$sql .= " ".((int) $this->allow_below_25_dispense).",";
+		$sql .= " ".((int) $this->allow_below_threshold_dispense).",";
 		$sql .= " ".((int) $this->active).",";
 		$sql .= " ".((int) $this->auto_apply).",";
 		$sql .= " ".((int) $this->priority).",";
@@ -252,7 +269,7 @@ class KreaTaxRule extends CommonObject
 		$sql .= " base_percent = ".((float) $this->base_percent).",";
 		$sql .= " legal_reference = ".$this->sqlNullableString($this->legal_reference).",";
 		$sql .= " is_final_withholding = ".((int) $this->is_final_withholding).",";
-		$sql .= " allow_below_25_dispense = ".((int) $this->allow_below_25_dispense).",";
+		$sql .= " allow_below_threshold_dispense = ".((int) $this->allow_below_threshold_dispense).",";
 		$sql .= " active = ".((int) $this->active).",";
 		$sql .= " auto_apply = ".((int) $this->auto_apply).",";
 		$sql .= " priority = ".((int) $this->priority).",";
@@ -280,7 +297,7 @@ class KreaTaxRule extends CommonObject
 		$this->applies_to_taxpayer_type = $this->normalizeNullableCode($this->applies_to_taxpayer_type);
 		$this->applies_to_product_category = $this->normalizeNullableCode($this->applies_to_product_category);
 		$this->is_final_withholding = !empty($this->is_final_withholding) ? 1 : 0;
-		$this->allow_below_25_dispense = ($this->allow_below_25_dispense === null || $this->allow_below_25_dispense === '') ? 1 : (!empty($this->allow_below_25_dispense) ? 1 : 0);
+		$this->allow_below_threshold_dispense = ($this->allow_below_threshold_dispense === null || $this->allow_below_threshold_dispense === '') ? 1 : (!empty($this->allow_below_threshold_dispense) ? 1 : 0);
 		$this->active = ($this->active === null || $this->active === '') ? 1 : (!empty($this->active) ? 1 : 0);
 		$this->auto_apply = !empty($this->auto_apply) ? 1 : 0;
 		$this->priority = ($this->priority === null || $this->priority === '') ? 100 : (int) $this->priority;
@@ -302,7 +319,7 @@ class KreaTaxRule extends CommonObject
 
 	private function selectSql()
 	{
-		return "SELECT rowid, entity, code, label, tax_type, income_category, applies_to_taxpayer_type, applies_to_product_category, rate, base_percent, legal_reference, is_final_withholding, allow_below_25_dispense, active, auto_apply, priority, datec, fk_user_creat, fk_user_modif FROM ".MAIN_DB_PREFIX.$this->table_element;
+		return "SELECT rowid, entity, code, label, tax_type, income_category, applies_to_taxpayer_type, applies_to_product_category, rate, base_percent, legal_reference, is_final_withholding, allow_below_threshold_dispense, active, auto_apply, priority, datec, fk_user_creat, fk_user_modif FROM ".MAIN_DB_PREFIX.$this->table_element;
 	}
 
 	private function fetchRecordWithSql($sql)

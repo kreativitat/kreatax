@@ -14,8 +14,6 @@ CREATE TABLE llx_kreatax_product_profile
   withholding_category varchar(64) DEFAULT 'NONE' NOT NULL,
   fk_default_rule integer,
   taxable_base_percent double(8,4) DEFAULT 100 NOT NULL,
-  notes text,
-  active tinyint DEFAULT 1 NOT NULL,
   datec datetime NOT NULL,
   tms timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   fk_user_creat integer,
