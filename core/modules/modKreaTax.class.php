@@ -62,7 +62,7 @@ class modKreaTax extends DolibarrModules
 		$this->descriptionlong = 'KreaTaxDescriptionLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
-		$this->version = '1.26.11';
+		$this->version = '1.26.12';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = '';
 
@@ -70,7 +70,7 @@ class modKreaTax extends DolibarrModules
 			'triggers' => 1,
 			'js' => array(
 				'data' => array(
-					'/kreatax/js/kreatax_payment.js.php',
+					'/kreatax/js/kreatax_payment.js.php?v='.$this->version,
 				),
 				'entity' => '0',
 			),

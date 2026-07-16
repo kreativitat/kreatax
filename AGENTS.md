@@ -401,6 +401,12 @@ Do not present partial work as complete.
   the endpoint tombstone exists because LiteSpeed/PHP opcode caches can retain
   the old caller during overlay upgrades. Current JavaScript must not use this
   method or render a creator note beneath the social-charge reference.
+- 2026-07-16: The global KreaTax JavaScript module-part URL includes the
+  descriptor version as a query parameter. Every release must preserve this
+  versioned URL so a browser with the version 1.26.8 one-hour cache entry cannot
+  execute removed social-charge list behavior after a module upgrade. Because
+  module-part constants are written during activation, disable and re-enable
+  KreaTax after installing a release that changes this declaration.
 
 ## Deprecated Knowledge
 

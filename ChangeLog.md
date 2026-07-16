@@ -1,5 +1,11 @@
 # KreaTax ChangeLog
 
+## [1.26.12] - 2026-07-16
+
+### Fixed
+- Versioned the globally registered KreaTax JavaScript URL with the module release so browsers cannot continue executing the cached version 1.26.8 social-charge list code after an upgrade.
+- Preserved no-cache response headers and the backend compatibility shim as secondary protection during mixed-version deployment windows.
+
 ## [1.26.11] - 2026-07-16
 
 ### Fixed
