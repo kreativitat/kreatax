@@ -395,6 +395,12 @@ Do not present partial work as complete.
   referenced by cacheable browser assets must remain as fail-closed
   compatibility tombstones for at least the transition release, and dynamic
   KreaTax JavaScript must be served without browser caching.
+- 2026-07-16: Version 1.26.8 exposed
+  `ActionsKreatax::getSocialChargeCreatorRowsForCharges()` through an HTTP
+  endpoint. Keep this public method as a backend-only compatibility shim while
+  the endpoint tombstone exists because LiteSpeed/PHP opcode caches can retain
+  the old caller during overlay upgrades. Current JavaScript must not use this
+  method or render a creator note beneath the social-charge reference.
 
 ## Deprecated Knowledge
 

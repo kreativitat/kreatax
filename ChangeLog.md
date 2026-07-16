@@ -1,5 +1,11 @@
 # KreaTax ChangeLog
 
+## [1.26.11] - 2026-07-16
+
+### Fixed
+- Restored the retired version 1.26.8 social-charge creator lookup method as a backend-only compatibility shim so stale overlay files or persistent PHP opcode caches cannot trigger an undefined-method HTTP 500.
+- Kept the incorrect creator note removed from the current social-charge list; current JavaScript does not use the compatibility method.
+
 ## [1.26.10] - 2026-07-16
 
 ### Fixed
