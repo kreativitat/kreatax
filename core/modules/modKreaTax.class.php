@@ -62,7 +62,7 @@ class modKreaTax extends DolibarrModules
 		$this->descriptionlong = 'KreaTaxDescriptionLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
-		$this->version = '1.26.7';
+		$this->version = '1.26.8';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = '';
 

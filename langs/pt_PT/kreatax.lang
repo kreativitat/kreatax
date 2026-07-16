@@ -81,6 +81,7 @@ KreaTaxProductServiceNotFound=Produto/serviço não encontrado
 KreaTaxModuleNotEnabled=O módulo KreaTax não está ativo
 KreaTaxExternalUsersNotAllowedPaymentAdjustments=Utilizadores externos não podem aceder aos ajustes de pagamento a fornecedores do KreaTax
 KreaTaxPermissionDenied=Permissão negada
+KreaTaxCreatedBy=Criado por
 KreaTaxRightReadWithholding=Ler registos de retenção na fonte KreaTax
 KreaTaxRightWriteWithholding=Criar/atualizar registos de retenção na fonte KreaTax
 KreaTaxRightDeleteWithholding=Eliminar registos de retenção na fonte KreaTax

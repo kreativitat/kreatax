@@ -18,7 +18,7 @@
 /**
  * \file    htdocs/custom/kreatax/js/kreatax_payment.js.php
  * \ingroup kreatax
- * \brief   Supplier payment page adjustment script.
+ * \brief   Supplier payment adjustment and social charge audit display.
  */
 
 if (!defined('NOREQUIREUSER')) {
@@ -72,6 +72,7 @@ if (empty($dolibarr_nocache)) {
 	}
 
 	var endpointUrl = <?php echo json_encode(DOL_URL_ROOT.'/custom/kreatax/ajax/payment_adjustment.php'); ?>;
+	var socialChargeCreatorsEndpointUrl = <?php echo json_encode(DOL_URL_ROOT.'/custom/kreatax/ajax/socialcharge_creators.php'); ?>;
 
 	function parseAmount(value) {
 		value = String(value || '0').replace(/\u00a0/g, '').replace(/\s/g, '');
@@ -198,6 +199,61 @@ if (empty($dolibarr_nocache)) {
 		});
 	}
 
+	function socialChargeListRows() {
+		var rows = {};
+		$('table.tagtable.liste tr.oddeven').each(function () {
+			var row = $(this);
+			var cardLink = row.find('a[href*="/compta/sociales/card.php?id="]').first();
+			if (!cardLink.length) {
+				return;
+			}
+
+			var match = String(cardLink.attr('href') || '').match(/[?&]id=(\d+)/);
+			var chargeId = match ? parseInt(match[1], 10) : 0;
+			if (!chargeId || rows[chargeId]) {
+				return;
+			}
+
+			var targetCell = cardLink.closest('td');
+			if (!targetCell.length || targetCell.find('.kreatax-socialcharge-creator').length) {
+				return;
+			}
+
+			var creator = $('<div>', {
+				'class': 'opacitymedium small kreatax-socialcharge-creator',
+				'data-charge-id': chargeId
+			});
+			creator.append($('<span>', {'class': 'kreatax-socialcharge-creator-label'}));
+			creator.append(document.createTextNode(' '));
+			creator.append($('<span>', {
+				'class': 'kreatax-socialcharge-creator-value',
+				text: '\u2026'
+			}));
+			targetCell.append(creator);
+			rows[chargeId] = creator;
+		});
+		return rows;
+	}
+
+	function applySocialChargeCreators(response, listRows) {
+		var rows = response && response.rows ? response.rows : {};
+		var label = response && response.label ? response.label : 'Created by';
+
+		$.each(listRows, function (chargeId, creator) {
+			var row = rows[chargeId] || null;
+			creator.find('.kreatax-socialcharge-creator-label').text(label + ':');
+			var value = creator.find('.kreatax-socialcharge-creator-value').empty();
+			if (row && row.user_id > 0 && row.name) {
+				$('<a>', {
+					href: row.url,
+					text: row.name
+				}).appendTo(value);
+			} else {
+				value.text('\u2014');
+			}
+		});
+	}
+
 	$(function () {
 		if (!/\/fourn\/facture\/paiement\.php$/.test(window.location.pathname || '')) {
 			return;
@@ -217,6 +273,33 @@ if (empty($dolibarr_nocache)) {
 			}
 		}).done(function (response) {
 			applyAdjustments(response);
+		});
+	});
+
+	$(function () {
+		if (!/\/compta\/sociales\/list\.php$/.test(window.location.pathname || '')) {
+			return;
+		}
+
+		var listRows = socialChargeListRows();
+		var chargeIds = Object.keys(listRows);
+		if (!chargeIds.length) {
+			return;
+		}
+
+		$.ajax({
+			url: socialChargeCreatorsEndpointUrl,
+			method: 'GET',
+			dataType: 'json',
+			data: {
+				charge_ids: chargeIds
+			}
+		}).done(function (response) {
+			applySocialChargeCreators(response, listRows);
+		}).fail(function () {
+			$.each(listRows, function (chargeId, creator) {
+				creator.remove();
+			});
 		});
 	});
 })(window, document, window.jQuery);

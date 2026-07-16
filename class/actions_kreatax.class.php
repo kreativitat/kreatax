@@ -358,6 +358,71 @@ class ActionsKreatax extends CommonHookActions
 		return $rows;
 	}
 
+	/**
+	 * Return the recorded creator for entity-scoped Dolibarr social charges.
+	 *
+	 * Dolibarr stores the technical creator in fk_user_author. The separate
+	 * fk_user field represents an employee and must not be populated with the
+	 * API user merely to make the creator visible in the native list.
+	 *
+	 * @param int[] $chargeIds Social charge ids
+	 * @return array<int,array{user_id:int,name:string,url:string}>
+	 */
+	public function getSocialChargeCreatorRowsForCharges($chargeIds)
+	{
+		global $conf;
+
+		$rows = array();
+		if (!is_array($chargeIds)) {
+			return $rows;
+		}
+
+		$cleanChargeIds = array();
+		foreach ($chargeIds as $chargeId) {
+			$chargeId = (int) $chargeId;
+			if ($chargeId > 0) {
+				$cleanChargeIds[$chargeId] = $chargeId;
+			}
+		}
+		if (empty($cleanChargeIds)) {
+			return $rows;
+		}
+
+		$cleanChargeIds = array_slice(array_values($cleanChargeIds), 0, 1000);
+		$sql = "SELECT cs.rowid, cs.fk_user_author, u.login, u.firstname, u.lastname";
+		$sql .= " FROM ".MAIN_DB_PREFIX."chargesociales as cs";
+		$sql .= " LEFT JOIN ".MAIN_DB_PREFIX."user as u ON u.rowid = cs.fk_user_author";
+		$sql .= " WHERE cs.entity = ".((int) $conf->entity);
+		$sql .= " AND cs.rowid IN (".implode(',', $cleanChargeIds).")";
+
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			$this->error = $this->db->lasterror();
+			dol_syslog(__METHOD__.' failed: '.$this->error, LOG_ERR);
+			return $rows;
+		}
+
+		while ($obj = $this->db->fetch_object($resql)) {
+			$userId = (int) $obj->fk_user_author;
+			$name = trim(dolGetFirstLastname((string) $obj->firstname, (string) $obj->lastname));
+			if ($name === '') {
+				$name = trim((string) $obj->login);
+			}
+			if ($name === '' && $userId > 0) {
+				$name = '#'.$userId;
+			}
+
+			$rows[(int) $obj->rowid] = array(
+				'user_id' => $userId,
+				'name' => $name,
+				'url' => $userId > 0 ? DOL_URL_ROOT.'/user/card.php?id='.$userId : '',
+			);
+		}
+		$this->db->free($resql);
+
+		return $rows;
+	}
+
 	private function renderSupplierInvoiceBlock($object, $langs, $user)
 	{
 		$withholding = new KreaTaxSupplierInvoice($this->db);

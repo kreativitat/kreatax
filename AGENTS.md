@@ -177,6 +177,17 @@ Retention settlement:
   distinguishable.
 - Closing or settling invoices requires complete integrity checks.
 
+Social contribution audit:
+
+- 2026-07-16: Dolibarr `chargesociales.fk_user_author` is the technical creator
+  recorded by `ChargeSociales::create($user)`. The separate `fk_user` field is
+  the optional Employee relationship and must never be populated with the API
+  user merely to expose creation audit data.
+- 2026-07-16: `ajax/socialcharge_creators.php` reads creator summaries only for
+  requested social charges in the active entity and requires native tax-charge
+  read permission. The already registered `js/kreatax_payment.js.php` surfaces
+  that creator under each reference on `/compta/sociales/list.php`.
+
 Visible fiscal lines:
 
 - EcoFee, Taxa Volta, and IEC use generated child fiscal lines and may coexist

@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.26.8] - 2026-07-16
+
+### Fixed
+- Exposed each social contribution's entity-scoped Dolibarr creator on the native list without misusing the separate Employee field.
+
 ## [1.26.7] - 2026-06-29
 
 ### Fixed
