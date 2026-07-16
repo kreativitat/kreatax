@@ -58,9 +58,11 @@ if (!defined('NOBROWSERNOTIF')) {
 require '../../../main.inc.php';
 
 header('Content-Type: application/javascript');
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-header('Pragma: no-cache');
-header('Expires: 0');
+if (empty($dolibarr_nocache)) {
+	header('Cache-Control: max-age=3600, public, must-revalidate');
+} else {
+	header('Cache-Control: no-cache');
+}
 ?>
 (function (window, document, $) {
 	'use strict';

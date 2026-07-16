@@ -385,29 +385,6 @@ If repository context is incomplete:
 
 Do not present partial work as complete.
 
-## Known Pitfalls & Gotchas
-
-- 2026-07-16: Dolibarr module ZIP installation overlays the existing custom
-  module directory and may retain files removed by a newer release. When a
-  browser also has an older dynamic module JavaScript response cached, the
-  retained endpoint can execute against newer PHP classes and trigger an HTTP
-  500 through a removed-method call. Removed HTTP entry points that were
-  referenced by cacheable browser assets must remain as fail-closed
-  compatibility tombstones for at least the transition release, and dynamic
-  KreaTax JavaScript must be served without browser caching.
-- 2026-07-16: Version 1.26.8 exposed
-  `ActionsKreatax::getSocialChargeCreatorRowsForCharges()` through an HTTP
-  endpoint. Keep this public method as a backend-only compatibility shim while
-  the endpoint tombstone exists because LiteSpeed/PHP opcode caches can retain
-  the old caller during overlay upgrades. Current JavaScript must not use this
-  method or render a creator note beneath the social-charge reference.
-- 2026-07-16: The global KreaTax JavaScript module-part URL includes the
-  descriptor version as a query parameter. Every release must preserve this
-  versioned URL so a browser with the version 1.26.8 one-hour cache entry cannot
-  execute removed social-charge list behavior after a module upgrade. Because
-  module-part constants are written during activation, disable and re-enable
-  KreaTax after installing a release that changes this declaration.
-
 ## Deprecated Knowledge
 
 - 2026-07-16: The version 1.26.8 rule that `fk_user` must never default to the
@@ -417,3 +394,9 @@ Do not present partial work as complete.
 - 2026-07-16: The version 1.26.8 creator note rendered beneath the social-charge
   reference and its AJAX lookup were removed. Version 1.26.9 uses only the
   native Employee field and an entity-scoped data backfill.
+- 2026-07-16: The version 1.26.10 through 1.26.12 mixed-version cache and
+  retained-endpoint diagnosis was disproved by production testing: versions
+  1.26.8 and 1.26.9 work, while the regression begins with the runtime changes
+  introduced in 1.26.10. Version 1.26.13 restores the version 1.26.9 runtime
+  files and removes the tombstone endpoint, forced no-cache headers, backend
+  compatibility shim, and versioned module-part URL.

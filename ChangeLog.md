@@ -1,5 +1,11 @@
 # KreaTax ChangeLog
 
+## [1.26.13] - 2026-07-16
+
+### Fixed
+- Restored the proven version 1.26.9 runtime behavior after confirming that versions 1.26.8 and 1.26.9 work in production and the HTTP 500 regression begins in version 1.26.10.
+- Removed the version 1.26.10 compatibility endpoint, restored the previous dynamic JavaScript cache-header behavior, and removed the later compatibility shim and versioned module-part URL.
+
 ## [1.26.12] - 2026-07-16
 
 ### Fixed
