@@ -62,7 +62,7 @@ class modKreaTax extends DolibarrModules
 		$this->descriptionlong = 'KreaTaxDescriptionLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
-		$this->version = '1.26.8';
+		$this->version = '1.26.10';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = '';
 
@@ -503,6 +503,7 @@ class modKreaTax extends DolibarrModules
 		return array(
 			"DELETE FROM " . MAIN_DB_PREFIX . "const WHERE entity = __ENTITY__ AND name IN ('MAIN_MODULE_KREATAXMATCH', 'MODULE_KREATAXMATCH_DISABLED')",
 			"DELETE FROM " . MAIN_DB_PREFIX . "const WHERE entity = __ENTITY__ AND name = 'KREATAX_VOLTA_USE_LINE_PRODUCT_TAX'",
+			"UPDATE " . MAIN_DB_PREFIX . "chargesociales AS cs INNER JOIN " . MAIN_DB_PREFIX . "user AS u ON u.rowid = cs.fk_user_author SET cs.fk_user = cs.fk_user_author WHERE cs.entity = __ENTITY__ AND cs.fk_user IS NULL",
 			"INSERT INTO " . MAIN_DB_PREFIX . "c_tva (entity, fk_pays, code, type_vat, taux, localtax1, localtax1_type, localtax2, localtax2_type, use_default, recuperableonly, note, active) SELECT __ENTITY__, c.rowid, 'M99', 0, 0, '0', '0', '0', '0', 0, 0, 'Taxa Volta deposit - not subject to VAT', 1 FROM " . MAIN_DB_PREFIX . "c_country AS c WHERE c.code = 'PT' AND NOT EXISTS (SELECT 1 FROM " . MAIN_DB_PREFIX . "c_tva AS t WHERE t.entity = __ENTITY__ AND t.fk_pays = c.rowid AND t.code = 'M99')",
 			"CREATE TABLE IF NOT EXISTS " . MAIN_DB_PREFIX . "kreatax_retention_settlement (rowid integer NOT NULL AUTO_INCREMENT PRIMARY KEY, entity integer DEFAULT 1 NOT NULL, fk_facture_fourn integer NOT NULL, fk_soc integer, fk_kreatax_supplier_invoice integer NOT NULL, fk_real_paiementfourn integer, fk_retention_paiementfourn integer, payment_mode_code varchar(64) DEFAULT 'KREATAX_RETENTION' NOT NULL, tax_type varchar(16) NOT NULL, amount double(24,8) DEFAULT 0 NOT NULL, account_supplier varchar(32), account_withholding varchar(32), amount_invoice_ttc double(24,8) DEFAULT 0 NOT NULL, amount_real_bank_payment double(24,8) DEFAULT 0 NOT NULL, amount_total_settled double(24,8) DEFAULT 0 NOT NULL, bookkeeping_generated tinyint DEFAULT 0 NOT NULL, fk_accounting_bookkeeping_debit integer, fk_accounting_bookkeeping_credit integer, date_accounting date, date_settlement datetime, status varchar(32) DEFAULT 'pending' NOT NULL, error_message varchar(255), datec datetime NOT NULL, tms timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, fk_user_creat integer, fk_user_modif integer) ENGINE=innodb",
 			"ALTER TABLE " . MAIN_DB_PREFIX . "kreatax_retention_settlement ADD UNIQUE INDEX IF NOT EXISTS uk_kreatax_retsettlement_entity_withholding (entity, fk_facture_fourn, fk_kreatax_supplier_invoice)",

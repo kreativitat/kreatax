@@ -179,14 +179,13 @@ Retention settlement:
 
 Social contribution audit:
 
-- 2026-07-16: Dolibarr `chargesociales.fk_user_author` is the technical creator
-  recorded by `ChargeSociales::create($user)`. The separate `fk_user` field is
-  the optional Employee relationship and must never be populated with the API
-  user merely to expose creation audit data.
-- 2026-07-16: `ajax/socialcharge_creators.php` reads creator summaries only for
-  requested social charges in the active entity and requires native tax-charge
-  read permission. The already registered `js/kreatax_payment.js.php` surfaces
-  that creator under each reference on `/compta/sociales/list.php`.
+- 2026-07-16: KreaTax API social-charge creation defaults `fk_user` to the
+  authenticated Dolibarr recording user when the request omits an explicit
+  positive employee id. An explicit `fk_user` remains authoritative.
+- 2026-07-16: Dolibarr still records the technical creator independently in
+  `chargesociales.fk_user_author`. Module activation performs an idempotent,
+  entity-scoped backfill into empty `fk_user` values so historical rows use the
+  native Employee column without custom list presentation.
 
 Visible fiscal lines:
 
@@ -385,3 +384,24 @@ If repository context is incomplete:
 - Describe exact remaining risk.
 
 Do not present partial work as complete.
+
+## Known Pitfalls & Gotchas
+
+- 2026-07-16: Dolibarr module ZIP installation overlays the existing custom
+  module directory and may retain files removed by a newer release. When a
+  browser also has an older dynamic module JavaScript response cached, the
+  retained endpoint can execute against newer PHP classes and trigger an HTTP
+  500 through a removed-method call. Removed HTTP entry points that were
+  referenced by cacheable browser assets must remain as fail-closed
+  compatibility tombstones for at least the transition release, and dynamic
+  KreaTax JavaScript must be served without browser caching.
+
+## Deprecated Knowledge
+
+- 2026-07-16: The version 1.26.8 rule that `fk_user` must never default to the
+  authenticated API user was superseded after confirming the operational
+  requirement that the native Employee column identifies the recording user
+  for automated tax entries.
+- 2026-07-16: The version 1.26.8 creator note rendered beneath the social-charge
+  reference and its AJAX lookup were removed. Version 1.26.9 uses only the
+  native Employee field and an entity-scoped data backfill.

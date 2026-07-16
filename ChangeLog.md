@@ -1,5 +1,18 @@
 # KreaTax ChangeLog
 
+## [1.26.10] - 2026-07-16
+
+### Fixed
+- Prevented production HTTP 500 responses during the 1.26.8 to 1.26.9 transition when an overlay installation retained the removed social-charge creator endpoint while browsers still held its cached JavaScript.
+- Kept a fail-closed HTTP 410 compatibility endpoint and disabled caching for the dynamic KreaTax JavaScript so mixed-version assets cannot call removed PHP methods.
+
+## [1.26.9] - 2026-07-16
+
+### Fixed
+- Populated the native social-contribution Employee field with the authenticated recording user when KreaTax API payloads do not provide an explicit employee.
+- Added an entity-scoped, idempotent backfill from the recorded creator for existing social contributions whose native Employee field is empty.
+- Removed the custom creator note and supporting list-injection code from beneath the social-contribution reference.
+
 ## [1.26.8] - 2026-07-16
 
 ### Fixed

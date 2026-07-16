@@ -81,7 +81,6 @@ KreaTaxProductServiceNotFound=Product/service not found
 KreaTaxModuleNotEnabled=KreaTax module is not enabled
 KreaTaxExternalUsersNotAllowedPaymentAdjustments=External users are not allowed to access KreaTax supplier payment adjustments
 KreaTaxPermissionDenied=Permission denied
-KreaTaxCreatedBy=Created by
 KreaTaxRightReadWithholding=Read KreaTax withholding records
 KreaTaxRightWriteWithholding=Create/update KreaTax withholding records
 KreaTaxRightDeleteWithholding=Delete KreaTax withholding records

@@ -18,7 +18,7 @@
 /**
  * \file    htdocs/custom/kreatax/ajax/socialcharge_creators.php
  * \ingroup kreatax
- * \brief   Entity-scoped creator data for the Dolibarr social charge list.
+ * \brief   Compatibility tombstone for the removed social-charge creator endpoint.
  */
 
 if (!defined('NOTOKENRENEWAL')) {
@@ -42,45 +42,11 @@ if (!defined('NOBROWSERNOTIF')) {
 
 require '../../../main.inc.php';
 
-dol_include_once('/kreatax/class/actions_kreatax.class.php', 'ActionsKreatax');
-
-/**
- * @var Conf $conf
- * @var DoliDB $db
- * @var Translate $langs
- * @var User $user
- */
-
 top_httphead('application/json');
-$langs->load('kreatax@kreatax');
-
-if (!isModEnabled('kreatax')) {
-	http_response_code(403);
-	print json_encode(array('error' => $langs->transnoentitiesnoconv('KreaTaxModuleNotEnabled')));
-	exit;
-}
-if ($user->socid > 0 || !$user->hasRight('tax', 'charges', 'lire')) {
-	http_response_code(403);
-	print json_encode(array('error' => $langs->transnoentitiesnoconv('KreaTaxPermissionDenied')));
-	exit;
-}
-
-$chargeIds = array();
-if (GETPOSTISARRAY('charge_ids')) {
-	$chargeIds = GETPOST('charge_ids', 'array:int');
-} elseif (GETPOSTINT('charge_id') > 0) {
-	$chargeIds[] = GETPOSTINT('charge_id');
-}
-
-$actions = new ActionsKreatax($db);
-$rows = $actions->getSocialChargeCreatorRowsForCharges($chargeIds);
-if ($actions->error !== '') {
-	http_response_code(500);
-	print json_encode(array('error' => $langs->transnoentitiesnoconv('ErrorSQL')));
-	exit;
-}
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+http_response_code(410);
 
 print json_encode(array(
-	'rows' => $rows,
-	'label' => $langs->transnoentitiesnoconv('KreaTaxCreatedBy'),
-), JSON_PARTIAL_OUTPUT_ON_ERROR);
+	'error' => 'This endpoint has been removed. Use the native social-charge Employee field.',
+));

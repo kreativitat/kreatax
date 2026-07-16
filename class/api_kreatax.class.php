@@ -111,7 +111,8 @@ class KreataxApi extends DolibarrApi
 		$charge->fk_account = !empty($request_data['accountid']) ? (int) $request_data['accountid'] : null;
 		$charge->mode_reglement_id = !empty($request_data['payment_mode_id']) ? (int) $request_data['payment_mode_id'] : null;
 		$charge->fk_project = !empty($request_data['fk_project']) ? (int) $request_data['fk_project'] : null;
-		$charge->fk_user = !empty($request_data['fk_user']) ? (int) $request_data['fk_user'] : null;
+		$recordingUserId = !empty($request_data['fk_user']) ? (int) $request_data['fk_user'] : (int) $user->id;
+		$charge->fk_user = $recordingUserId > 0 ? $recordingUserId : null;
 
 		$result = $charge->create($user);
 		if ($result <= 0) {
