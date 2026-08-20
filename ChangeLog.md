@@ -1,5 +1,20 @@
 # KreaTax ChangeLog
 
+## [1.26.16] - 2026-08-20
+
+### Fixed
+- Guaranteed entity-scoped KreaTaxMatch cron registration during module activation by normalizing legacy same-label scheduler rows to the current KreaTax class, module, method, frequency, and visibility condition without discarding execution history.
+
+## [1.26.15] - 2026-08-10
+
+### Added
+- Added a self-contained KreaTax application icon using the same visual asset as KreaProducts.
+
+## [1.26.14] - 2026-08-10
+
+### Removed
+- Removed the dedicated KreaTax top-menu hierarchy and added entity-scoped cleanup during module reload and removal so obsolete menu rows are deleted from existing installations while the Billing reconciliation entry remains available.
+
 ## [1.26.13] - 2026-07-16
 
 ### Fixed

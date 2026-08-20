@@ -337,6 +337,30 @@ Respect existing naming and directory structure:
 - Avoid hidden side effects in display hooks.
 - Do not break native Dolibarr rendering to improve grouped display.
 
+## Architecture Decisions
+
+- 2026-08-10: The module descriptor uses `kreatax@kreatax`, backed by local
+  `img/kreatax.png` and `img/object_kreatax.png` assets that are visually
+  identical to KreaProducts. Keep the assets local so KreaTax does not acquire
+  a runtime dependency on the KreaProducts module.
+- 2026-08-10: KreaTax does not register a dedicated `mainmenu=kreatax` top-menu
+  hierarchy. Module reload and removal delete obsolete module-owned top and
+  child menu rows for entity 0 and the active entity. The KreaTaxMatch entry
+  under Billing remains registered and must not be removed by this cleanup.
+- 2026-08-20: Dolibarr identifies descriptor-declared cron jobs by `label` and
+  `entity` when a module is loaded. A legacy standalone KreaTaxMatch row with
+  the same label is therefore not updated automatically after integration into
+  KreaTax. If such a row becomes hidden or stops running, repair only the
+  affected entity while preserving run history: use
+  `custom/kreatax/class/KreaTaxMatchCron.class.php`, module name `kreatax`, and
+  the current descriptor test condition, then set and verify a future next-run
+  timestamp. Do not create a duplicate row with the same label and entity.
+- 2026-08-20: KreaTax activation guarantees one current KreaTaxMatch cron row
+  for the active entity. Dolibarr natively creates a missing descriptor row;
+  activation SQL then idempotently normalizes same-label legacy metadata from
+  the descriptor definition. The repair preserves execution history, next-run
+  scheduling, and an administrator's explicit enabled or disabled status.
+
 ## Packaging
 
 Do not regenerate or modify `bin/module_kreatax-*.zip` artifacts unless the

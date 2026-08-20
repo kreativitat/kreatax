@@ -62,9 +62,9 @@ class modKreaTax extends DolibarrModules
 		$this->descriptionlong = 'KreaTaxDescriptionLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
-		$this->version = '1.26.13';
+		$this->version = '1.26.16';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
-		$this->picto = '';
+		$this->picto = 'kreatax@kreatax';
 
 		$this->module_parts = array(
 			'triggers' => 1,
@@ -236,49 +236,6 @@ class modKreaTax extends DolibarrModules
 		$this->menu = array();
 		$r = 0;
 		$this->menu[$r++] = array(
-			'fk_menu' => '',
-			'type' => 'top',
-			'titre' => 'ModuleKreaTaxName',
-			'prefix' => '',
-			'mainmenu' => 'kreatax',
-			'leftmenu' => '',
-			'url' => '/custom/kreatax/list.php',
-			'langs' => 'kreatax@kreatax',
-			'position' => 1000,
-			'enabled' => 'isModEnabled("kreatax") && !getDolGlobalInt("KREATAX_RETENTION_DISABLED", 0) && getDolGlobalInt("KREATAX_RETENTION_ENABLED", 0)',
-			'perms' => '$user->hasRight("kreatax", "withholding", "read")',
-			'target' => '',
-			'user' => 0,
-		);
-		$this->menu[$r++] = array(
-			'fk_menu' => 'fk_mainmenu=kreatax',
-			'type' => 'left',
-			'titre' => 'KreaTaxWithholdings',
-			'mainmenu' => 'kreatax',
-			'leftmenu' => 'kreatax_list',
-			'url' => '/custom/kreatax/list.php',
-			'langs' => 'kreatax@kreatax',
-			'position' => 1001,
-			'enabled' => 'isModEnabled("kreatax") && !getDolGlobalInt("KREATAX_RETENTION_DISABLED", 0) && getDolGlobalInt("KREATAX_RETENTION_ENABLED", 0)',
-			'perms' => '$user->hasRight("kreatax", "withholding", "read")',
-			'target' => '',
-			'user' => 0,
-		);
-		$this->menu[$r++] = array(
-			'fk_menu' => 'fk_mainmenu=kreatax',
-			'type' => 'left',
-			'titre' => 'KreaTaxRules',
-			'mainmenu' => 'kreatax',
-			'leftmenu' => 'kreatax_rules',
-			'url' => '/custom/kreatax/rulelist.php',
-			'langs' => 'kreatax@kreatax',
-			'position' => 1002,
-			'enabled' => 'isModEnabled("kreatax") && !getDolGlobalInt("KREATAX_RETENTION_DISABLED", 0) && getDolGlobalInt("KREATAX_RETENTION_ENABLED", 0)',
-			'perms' => '$user->hasRight("kreatax", "setup", "admin") || $user->hasRight("kreatax", "withholding", "write")',
-			'target' => '',
-			'user' => 0,
-		);
-		$this->menu[$r++] = array(
 			'fk_menu' => 'fk_mainmenu=billing,fk_leftmenu=suppliers_bills',
 			'type' => 'left',
 			'titre' => 'KreaTaxMatchMenu',
@@ -291,20 +248,6 @@ class modKreaTax extends DolibarrModules
 			'perms' => '$user->hasRight("kreatax", "match", "read")',
 			'target' => '',
 			'user' => 2,
-		);
-		$this->menu[$r++] = array(
-			'fk_menu' => 'fk_mainmenu=kreatax',
-			'type' => 'left',
-			'titre' => 'Setup',
-			'mainmenu' => 'kreatax',
-			'leftmenu' => 'kreatax_setup',
-			'url' => '/custom/kreatax/admin/setup.php',
-			'langs' => 'admin',
-			'position' => 1090,
-			'enabled' => 'isModEnabled("kreatax")',
-			'perms' => '$user->admin || $user->hasRight("kreatax", "setup", "admin")',
-			'target' => '',
-			'user' => 0,
 		);
 	}
 
@@ -501,6 +444,8 @@ class modKreaTax extends DolibarrModules
 	private function getActivationUpgradeSql()
 	{
 		return array(
+			$this->getObsoleteTopMenuCleanupSql(),
+			$this->getCronJobActivationRepairSql(),
 			"DELETE FROM " . MAIN_DB_PREFIX . "const WHERE entity = __ENTITY__ AND name IN ('MAIN_MODULE_KREATAXMATCH', 'MODULE_KREATAXMATCH_DISABLED')",
 			"DELETE FROM " . MAIN_DB_PREFIX . "const WHERE entity = __ENTITY__ AND name = 'KREATAX_VOLTA_USE_LINE_PRODUCT_TAX'",
 			"UPDATE " . MAIN_DB_PREFIX . "chargesociales AS cs INNER JOIN " . MAIN_DB_PREFIX . "user AS u ON u.rowid = cs.fk_user_author SET cs.fk_user = cs.fk_user_author WHERE cs.entity = __ENTITY__ AND cs.fk_user IS NULL",
@@ -554,6 +499,55 @@ class modKreaTax extends DolibarrModules
 	}
 
 	/**
+	 * Return SQL that normalizes the current entity's KreaTaxMatch cron job.
+	 *
+	 * Dolibarr creates a missing descriptor job before executing activation SQL,
+	 * but it preserves an existing same-label row. Normalizing that row here keeps
+	 * activation idempotent and repairs legacy standalone-module metadata without
+	 * deleting its execution history or overriding its enabled status.
+	 *
+	 * @return string
+	 */
+	private function getCronJobActivationRepairSql()
+	{
+		$cronJob = $this->cronjobs[0];
+		$sql = "UPDATE " . MAIN_DB_PREFIX . "cronjob SET";
+		$sql .= " jobtype = '" . $this->db->escape($cronJob['jobtype']) . "'";
+		$sql .= ", classesname = '" . $this->db->escape($cronJob['class']) . "'";
+		$sql .= ", objectname = '" . $this->db->escape($cronJob['objectname']) . "'";
+		$sql .= ", methodename = '" . $this->db->escape($cronJob['method']) . "'";
+		$sql .= ", params = '" . $this->db->escape($cronJob['parameters']) . "'";
+		$sql .= ", module_name = '" . $this->db->escape($this->rights_class) . "'";
+		$sql .= ", priority = " . ((int) $cronJob['priority']);
+		$sql .= ", unitfrequency = '" . $this->db->escape($cronJob['unitfrequency']) . "'";
+		$sql .= ", frequency = " . ((int) $cronJob['frequency']);
+		$sql .= ", note = '" . $this->db->escape($cronJob['comment']) . "'";
+		$sql .= ", test = '" . $this->db->escape($cronJob['test']) . "'";
+		$sql .= " WHERE entity = __ENTITY__";
+		$sql .= " AND label = '" . $this->db->escape($cronJob['label']) . "'";
+
+		return $sql;
+	}
+
+	/**
+	 * Return SQL that removes the obsolete KreaTax top-menu hierarchy.
+	 *
+	 * The Billing reconciliation entry is preserved because it uses mainmenu=billing.
+	 *
+	 * @return string
+	 */
+	private function getObsoleteTopMenuCleanupSql()
+	{
+		$sql = "DELETE FROM " . MAIN_DB_PREFIX . "menu";
+		$sql .= " WHERE menu_handler = 'all'";
+		$sql .= " AND entity IN (0, __ENTITY__)";
+		$sql .= " AND module = '" . $this->db->escape($this->rights_class) . "'";
+		$sql .= " AND (mainmenu = 'kreatax' OR fk_mainmenu = 'kreatax')";
+
+		return $sql;
+	}
+
+	/**
 	 * Disable module.
 	 *
 	 * @param string $options Options
@@ -561,6 +555,10 @@ class modKreaTax extends DolibarrModules
 	 */
 	public function remove($options = '')
 	{
-		return $this->_remove(array(), $options);
+		global $conf;
+
+		$cleanupSql = str_replace('__ENTITY__', (string) ((int) $conf->entity), $this->getObsoleteTopMenuCleanupSql());
+
+		return $this->_remove(array($cleanupSql), $options);
 	}
 }
