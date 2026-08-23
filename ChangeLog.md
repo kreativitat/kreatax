@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.26.18] - 2026-08-23
+
+### Fixed
+- Prevented long AT document identifiers and supplier references from overlapping adjacent columns by widening both columns and constraining their content inside their own cells.
+
 ## [1.26.17] - 2026-08-23
 
 ### Changed

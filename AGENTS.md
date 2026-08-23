@@ -339,6 +339,11 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- 2026-08-23: AT document identifiers displayed by `match.php` may contain at
+  least 12 digits, and supplier references may be long uninterrupted values.
+  Keep both columns wide enough and constrain their content inside the owning
+  cells, with complete values available through titles, so neither can overlap
+  adjacent data.
 - 2026-08-23: The `match.php` reconciliation list uses one GET form for both
   native Dolibarr pagination and externally associated filter controls. Keep
   `print_barre_liste()` inside `searchFormList`, let the native widget own the

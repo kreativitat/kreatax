@@ -577,16 +577,16 @@ print '<style>
 	width: 7%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-at-id {
-	width: 5%;
+	width: 9%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-supplier {
-	width: 13%;
+	width: 12%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-vat {
 	width: 7%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-supplier-ref {
-	width: 8%;
+	width: 11%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-date {
 	width: 9%;
@@ -598,13 +598,22 @@ print '<style>
 	width: 8%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-action {
-	width: 17%;
+	width: 14%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-sent {
 	width: 6%;
 }
 .mod-kreatax.page-dashboard .krea-match-table col.krea-col-note {
-	width: 13%;
+	width: 10%;
+}
+.mod-kreatax.page-dashboard .krea-at-id-cell {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.mod-kreatax.page-dashboard .krea-supplier-ref-cell {
+	overflow-wrap: anywhere;
+	word-break: break-word;
 }
 .mod-kreatax.page-dashboard .krea-match-table tr.liste_titre_filter > td > input.flat,
 .mod-kreatax.page-dashboard .krea-match-table tr.liste_titre_filter > td > select.flat,
@@ -1034,14 +1043,14 @@ if ($matchResult !== null && is_array($matchResult)) {
 			print '</td>';
 
 			// Col 2 – AT document id
-			print '<td class="right">' . ($atDocumentId > 0 ? ((int) $atDocumentId) : '-') . '</td>';
+			print '<td class="right krea-at-id-cell"' . ($atDocumentId > 0 ? ' title="' . ((int) $atDocumentId) . '"' : '') . '>' . ($atDocumentId > 0 ? ((int) $atDocumentId) : '-') . '</td>';
 
 			// Col 3 – Supplier name (AT first)
 			print '<td>' . ($supplierNameDisplay !== '' ? dol_escape_htmltag($supplierNameDisplay) : '-') . '</td>';
 			// Col 4 – VAT (AT first)
 			print '<td>' . ($supplierVatDisplay !== '' ? dol_escape_htmltag($supplierVatDisplay) : '-') . '</td>';
 			// Col 5 – Ref supplier (AT)
-			print '<td>' . ($atRefDisplay !== '' ? dol_escape_htmltag($atRefDisplay) : '-') . '</td>';
+			print '<td class="krea-supplier-ref-cell"' . ($atRefDisplay !== '' ? ' title="' . dol_escape_htmltag($atRefDisplay) . '"' : '') . '>' . ($atRefDisplay !== '' ? dol_escape_htmltag($atRefDisplay) : '-') . '</td>';
 			// Col 6 – Date (AT)
 			print '<td>' . ($atDateDisplay !== '' ? dol_escape_htmltag($atDateDisplay) : '-') . '</td>';
 			// Col 7 – Amount TTC (AT)
