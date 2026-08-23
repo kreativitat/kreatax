@@ -339,6 +339,15 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- 2026-08-23: The `match.php` reconciliation list uses one GET form for both
+  native Dolibarr pagination and externally associated filter controls. Keep
+  `print_barre_liste()` inside `searchFormList`, let the native widget own the
+  `limit` and `pageplusone` controls, and keep the result table outside the GET
+  form so row-level write forms remain valid standalone POST forms.
+- 2026-08-23: The `match.php` reconciliation table uses a fixed proportional
+  `colgroup` over a horizontally scrollable minimum-width table. Preserve
+  compact widths for identifiers and flags while reserving the largest shares
+  for supplier data, manual-match actions, and notes.
 - 2026-08-10: The module descriptor uses `kreatax@kreatax`, backed by local
   `img/kreatax.png` and `img/object_kreatax.png` assets that are visually
   identical to KreaProducts. Keep the assets local so KreaTax does not acquire

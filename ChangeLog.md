@@ -1,5 +1,13 @@
 # KreaTax ChangeLog
 
+## [1.26.17] - 2026-08-23
+
+### Changed
+- Rebalanced KreaTaxMatch reconciliation columns with responsive proportional widths so identifiers, supplier data, matching controls, accountant status, and notes use the available table space more effectively.
+
+### Fixed
+- Restored native page navigation, direct page entry, and page-size selection by placing the Dolibarr pagination widget inside the list search form and removing duplicate pagination parameters.
+
 ## [1.26.16] - 2026-08-20
 
 ### Fixed

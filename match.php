@@ -466,7 +466,7 @@ print '<style>
 	color: #c92a2a;
 }
 .mod-kreatax.page-dashboard .krea-note-cell {
-	min-width: 180px;
+	min-width: 0;
 }
 .mod-kreatax.page-dashboard .krea-note-view {
 	display: flex;
@@ -489,9 +489,9 @@ print '<style>
 }
 .mod-kreatax.page-dashboard .krea-action-cell {
 	white-space: nowrap;
-	width: 560px;
-	min-width: 560px;
-	max-width: 560px;
+	width: auto;
+	min-width: 0;
+	max-width: none;
 	overflow: hidden;
 }
 .mod-kreatax.page-dashboard .krea-action-row {
@@ -542,7 +542,8 @@ print '<style>
 	justify-content: flex-end;
 	align-items: center;
 	gap: 4px;
-	width: 100%;
+	flex: 0 0 auto;
+	width: auto;
 }
 .mod-kreatax.page-dashboard .krea-note-filter-cell {
 	padding-right: 8px;
@@ -555,17 +556,69 @@ print '<style>
 }
 .mod-kreatax.page-dashboard .krea-note-filter-wrap .flat {
 	flex: 1 1 auto;
-	min-width: 150px;
+	min-width: 0;
 }
 .mod-kreatax.page-dashboard td.krea-note-cell .opacitymedium {
 	display: inline-block;
 	min-height: 1.2em;
 }
 .mod-kreatax.page-dashboard .krea-sent-cell {
-	width: 120px;
-	min-width: 120px;
+	width: auto;
+	min-width: 0;
 	text-align: center;
 	white-space: nowrap;
+}
+.mod-kreatax.page-dashboard .krea-match-table {
+	width: 100%;
+	min-width: 1550px;
+	table-layout: fixed;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-status {
+	width: 7%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-at-id {
+	width: 5%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-supplier {
+	width: 13%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-vat {
+	width: 7%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-supplier-ref {
+	width: 8%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-date {
+	width: 9%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-amount {
+	width: 7%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-invoice {
+	width: 8%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-action {
+	width: 17%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-sent {
+	width: 6%;
+}
+.mod-kreatax.page-dashboard .krea-match-table col.krea-col-note {
+	width: 13%;
+}
+.mod-kreatax.page-dashboard .krea-match-table tr.liste_titre_filter > td > input.flat,
+.mod-kreatax.page-dashboard .krea-match-table tr.liste_titre_filter > td > select.flat,
+.mod-kreatax.page-dashboard .krea-date-filter input.flat {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+}
+.mod-kreatax.page-dashboard .krea-date-filter {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: 100%;
 }
 .mod-kreatax.page-dashboard .krea-sent-form {
 	margin: 0;
@@ -788,55 +841,17 @@ if ($matchResult !== null && is_array($matchResult)) {
 	}
 
 	// -----------------------------------------------------------------------
-	// Filter form (GET, self-closing).
-	// The table lives OUTSIDE this form; filter-row inputs reference it via
-	// the HTML5 form="" attribute.  GET keeps state in the URL (bookmarkable,
-	// refreshable) and does not require a CSRF token.
+	// List form. The native pagination widget must be inside the form it
+	// submits. The table remains outside so its row-level POST forms are not
+	// nested; filter controls use the HTML5 form="" association instead.
 	// -----------------------------------------------------------------------
 	print '<form method="GET" id="searchFormList" action="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '">';
 	print '<input type="hidden" name="mainmenu"  value="' . dol_escape_htmltag($mainmenu !== '' ? $mainmenu : 'billing') . '">';
 	print '<input type="hidden" name="leftmenu"  value="' . dol_escape_htmltag($leftmenu !== '' ? $leftmenu : 'kreataxmatch') . '">';
 	print '<input type="hidden" name="action"    value="view">';
 	print '<input type="hidden" name="page"      value="0">';
-	print '<input type="hidden" name="limit"     value="' . ((int) $limit) . '">';
 	print '<input type="hidden" name="sortfield" value="' . dol_escape_htmltag($sortfield) . '">';
 	print '<input type="hidden" name="sortorder" value="' . dol_escape_htmltag($sortorder) . '">';
-	print '</form>';
-
-	// -----------------------------------------------------------------------
-	// Pager form (wraps print_barre_liste so every page link carries the
-	// current filter state via $param and sort state via separate args).
-	// -----------------------------------------------------------------------
-	print '<form method="GET" id="pagerFormList" action="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '">';
-	print '<input type="hidden" name="mainmenu"   value="' . dol_escape_htmltag($mainmenu !== '' ? $mainmenu : 'billing') . '">';
-	print '<input type="hidden" name="leftmenu"   value="' . dol_escape_htmltag($leftmenu !== '' ? $leftmenu : 'kreataxmatch') . '">';
-	print '<input type="hidden" name="action"     value="view">';
-	print '<input type="hidden" name="date_start" value="' . dol_escape_htmltag($dateStart) . '">';
-	print '<input type="hidden" name="date_end"   value="' . dol_escape_htmltag($dateEnd) . '">';
-	if ($limit > 0 && $limit !== (int) $conf->liste_limit) {
-		print '<input type="hidden" name="limit" value="' . ((int) $limit) . '">';
-	}
-	if ($searchStatus !== 'all') {
-		print '<input type="hidden" name="search_status"   value="' . dol_escape_htmltag($searchStatus) . '">';
-	}
-	if ($searchSupplier !== '') {
-		print '<input type="hidden" name="search_supplier" value="' . dol_escape_htmltag($searchSupplier) . '">';
-	}
-	if ($searchVat !== '') {
-		print '<input type="hidden" name="search_vat"      value="' . dol_escape_htmltag($searchVat) . '">';
-	}
-	if ($searchRef !== '') {
-		print '<input type="hidden" name="search_ref"      value="' . dol_escape_htmltag($searchRef) . '">';
-	}
-	if ($searchAmount !== '') {
-		print '<input type="hidden" name="search_amount"   value="' . dol_escape_htmltag($searchAmount) . '">';
-	}
-	if ($searchDolRef !== '') {
-		print '<input type="hidden" name="search_dol_ref"  value="' . dol_escape_htmltag($searchDolRef) . '">';
-	}
-	if ($searchNote !== '') {
-		print '<input type="hidden" name="search_note"     value="' . dol_escape_htmltag($searchNote) . '">';
-	}
 	print_barre_liste(
 		$langs->trans('KreaTaxMatchInvoiceTab'),
 		$page,
@@ -859,7 +874,22 @@ if ($matchResult !== null && is_array($matchResult)) {
 	// no nested-form violation.
 	// -----------------------------------------------------------------------
 	print '<div class="div-table-responsive">';
-	print '<table class="tagtable nobottomiftotal liste">';
+	print '<table class="tagtable nobottomiftotal liste krea-match-table">';
+	print '<colgroup>';
+	print '<col class="krea-col-status">';
+	print '<col class="krea-col-at-id">';
+	print '<col class="krea-col-supplier">';
+	print '<col class="krea-col-vat">';
+	print '<col class="krea-col-supplier-ref">';
+	print '<col class="krea-col-date">';
+	print '<col class="krea-col-amount">';
+	print '<col class="krea-col-invoice">';
+	print '<col class="krea-col-action">';
+	if ($showAccountingColumn) {
+		print '<col class="krea-col-sent">';
+	}
+	print '<col class="krea-col-note">';
+	print '</colgroup>';
 
 	// -- Filter row ----------------------------------------------------------
 	// Each input carries form="searchFormList" to associate it with the GET
@@ -891,7 +921,7 @@ if ($matchResult !== null && is_array($matchResult)) {
 		print '</td>';
 		// Col 6 – Date (AT): stacked date-range picker
 		print '<td class="liste_titre">';
-	print '<div style="display:flex;gap:4px;flex-direction:column;min-width:130px">';
+	print '<div class="krea-date-filter">';
 	print '<input class="flat" type="date" name="date_start" value="' . dol_escape_htmltag($dateStart) . '" title="' . dol_escape_htmltag($langs->trans('From')) . '" form="searchFormList">';
 	print '<input class="flat" type="date" name="date_end"   value="' . dol_escape_htmltag($dateEnd)   . '" title="' . dol_escape_htmltag($langs->trans('To'))   . '" form="searchFormList">';
 	print '</div>';
