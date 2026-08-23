@@ -20,6 +20,7 @@ if (!$res && file_exists('../../main.inc.php')) $res = @include '../../main.inc.
 if (!$res) die('Include of main fails');
 
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.form.class.php';
+require_once DOL_DOCUMENT_ROOT.'/core/lib/fourn.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/fourn/class/fournisseur.facture.class.php';
 require_once DOL_DOCUMENT_ROOT.'/compta/facture/class/facture.class.php';
 require_once DOL_DOCUMENT_ROOT.'/custom/kreatax/class/kreataxsupplierinvoice.class.php';
@@ -59,6 +60,16 @@ if (!empty($object->fk_facture_fourn)) {
 }
 if (!empty($object->fk_facture)) {
 	$fkFacture = (int) $object->fk_facture;
+}
+
+$supplierInvoice = null;
+if ($fkFactureFourn > 0) {
+	restrictedArea($user, 'fournisseur', $fkFactureFourn, 'facture_fourn', 'facture');
+	$supplierInvoice = new FactureFournisseur($db);
+	if ($supplierInvoice->fetch($fkFactureFourn) <= 0) {
+		accessforbidden($langs->trans('ErrorRecordNotFound'));
+	}
+	$supplierInvoice->fetch_thirdparty();
 }
 
 if (in_array($action, array('update', 'recalculate', 'generateaccounting', 'createsettlement', 'cancelsettlement', 'cancel'), true)) {
@@ -166,8 +177,30 @@ if ($action === 'cancel' && $user->hasRight('kreatax', 'withholding', 'delete'))
 
 $newToken = newToken();
 
-llxHeader('', $langs->trans('KreaTaxWithholding'));
-print load_fiche_titre($langs->trans('KreaTaxWithholding'), '<a href="'.dol_buildpath('/custom/kreatax/list.php', 1).'">'.$langs->trans('BackToList').'</a>', 'fa-percent');
+$pageTitle = is_object($supplierInvoice) ? $supplierInvoice->ref.' - '.$langs->trans('KreaTaxWithholding') : $langs->trans('KreaTaxWithholding');
+llxHeader('', $pageTitle, '', '', 0, 0, '', '', '', is_object($supplierInvoice) ? 'mod-fourn-facture page-card_kreatax' : 'mod-kreatax page-card');
+
+if (is_object($supplierInvoice)) {
+	$head = facturefourn_prepare_head($supplierInvoice);
+	print dol_get_fiche_head($head, 'kreatax', $langs->trans('SupplierInvoice'), -1, $supplierInvoice->picto);
+
+	$linkback = '<a href="'.DOL_URL_ROOT.'/fourn/facture/list.php?restore_lastsearch_values=1">'.$langs->trans('BackToList').'</a>';
+	$morehtmlref = '<div class="refidno">';
+	$morehtmlref .= $form->editfieldkey('RefSupplierBill', 'ref_supplier', $supplierInvoice->ref_supplier, $supplierInvoice, 0, 'string', '', 0, 1);
+	$morehtmlref .= $form->editfieldval('RefSupplierBill', 'ref_supplier', $supplierInvoice->ref_supplier, $supplierInvoice, 0, 'string', '', null, null, '', 1);
+	$morehtmlref .= '<br>'.$supplierInvoice->thirdparty->getNomUrl(1, 'supplier');
+	if (!getDolGlobalString('MAIN_DISABLE_OTHER_LINK') && $supplierInvoice->thirdparty->id > 0) {
+		$morehtmlref .= ' <div class="inline-block valignmiddle">(<a class="valignmiddle" href="'.DOL_URL_ROOT.'/fourn/facture/list.php?socid='.((int) $supplierInvoice->thirdparty->id).'&search_company='.urlencode($supplierInvoice->thirdparty->name).'">'.$langs->trans('OtherBills').'</a>)</div>';
+	}
+	$morehtmlref .= '</div>';
+
+	$supplierInvoice->totalpaid = $supplierInvoice->getSommePaiement();
+	dol_banner_tab($supplierInvoice, 'ref', $linkback, 1, 'ref', 'ref', $morehtmlref);
+	print '<div class="fichecenter">';
+	print '<div class="underbanner clearboth"></div>';
+} else {
+	print load_fiche_titre($langs->trans('KreaTaxWithholding'), '<a href="'.dol_buildpath('/custom/kreatax/list.php', 1).'">'.$langs->trans('BackToList').'</a>', 'fa-percent');
+}
 
 if (empty($object->id)) {
 	print '<div class="opacitymedium">'.$langs->trans('KreaTaxNoRecordYet').'</div>';
@@ -250,6 +283,11 @@ if (empty($object->id)) {
 	if (!$isCustomerInvoice && $canCancelSettlement) print '<a class="butActionDelete" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=cancelsettlement&token='.$newToken.'">'.$langs->trans('KreaTaxCancelRetentionSettlement').'</a>';
 	if ($user->hasRight('kreatax', 'withholding', 'delete')) print '<a class="butActionDelete" href="'.$_SERVER['PHP_SELF'].'?id='.(int) $object->id.'&action=cancel&token='.$newToken.'">'.$langs->trans('Cancel').'</a>';
 	print '</div>';
+}
+
+if (is_object($supplierInvoice)) {
+	print '</div>';
+	print dol_get_fiche_end();
 }
 
 function kreatax_status_label($status)

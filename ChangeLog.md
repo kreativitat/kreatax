@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.26.19] - 2026-08-23
+
+### Fixed
+- Rendered supplier-invoice withholding inside the native supplier invoice card tabs, with the invoice banner and KreaTax tab selected instead of displaying a standalone module page.
+
 ## [1.26.18] - 2026-08-23
 
 ### Fixed

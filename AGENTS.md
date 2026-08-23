@@ -339,6 +339,12 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- 2026-08-23: The supplier-invoice withholding route remains module-owned at
+  `/custom/kreatax/card.php`, but it must rebuild the native supplier invoice
+  head with `facturefourn_prepare_head()`, select tab code `kreatax`, render the
+  supplier invoice banner, and close the fiche wrapper. Direct supplier-invoice
+  access must also pass Dolibarr's native `restrictedArea()` check before any
+  retention action is handled.
 - 2026-08-23: AT document identifiers displayed by `match.php` may contain at
   least 12 digits, and supplier references may be long uninterrupted values.
   Keep both columns wide enough and constrain their content inside the owning
