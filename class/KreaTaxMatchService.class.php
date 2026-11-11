@@ -331,10 +331,13 @@ class KreaTaxMatchService
 	}
 
 	/**
-	 * Read native payment reconciliation for a bounded set of displayed invoices.
+	 * Read native payment reconciliation for a bounded set of report invoices.
 	 * Amounts are signed invoice allocations in company currency, not payment or
 	 * bank totals. Pending amounts concern recorded payments only; they are not
 	 * the remaining invoice balance after credits, deposits or withholding.
+	 * Each invoice also lists its ordinary payment allocations; nonbank
+	 * retention settlements are never listed, and bank metadata is exposed only
+	 * for movements in an account owned by the active company.
 	 *
 	 * @param array<int,int> $invoiceRowIds Displayed supplier invoice identifiers
 	 * @return array<int,array<string,mixed>> Reconciliation indexed by invoice id
@@ -402,7 +405,14 @@ class KreaTaxMatchService
 			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN ba.rowid ELSE NULL END AS account_id,';
 			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN ba.ref ELSE NULL END AS account_ref,';
 			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN b.dateo ELSE NULL END AS operation_date,';
-			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN b.num_releve ELSE NULL END AS statement_ref';
+			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN b.num_releve ELSE NULL END AS statement_ref,';
+			$sql .= ' CASE WHEN ' . $ordinary . ' THEN a.rowid ELSE NULL END AS allocation_id,';
+			$sql .= ' CASE WHEN ' . $ordinary . ' THEN CAST(a.amount AS DECIMAL(24,8)) ELSE NULL END AS allocation_amount,';
+			$sql .= ' CASE WHEN ' . $ordinary . ' THEN p.rowid ELSE NULL END AS payment_id,';
+			$sql .= ' CASE WHEN ' . $ordinary . ' THEN p.ref ELSE NULL END AS payment_ref,';
+			$sql .= ' CASE WHEN ' . $ordinary . ' THEN p.datep ELSE NULL END AS payment_date,';
+			$sql .= ' CASE WHEN ' . $ordinary . ' AND ba.rowid IS NOT NULL THEN b.rowid ELSE NULL END AS bank_line_id,';
+			$sql .= ' CASE WHEN ' . $reconciled . ' THEN 1 ELSE 0 END AS allocation_reconciled';
 			$sql .= ' FROM ' . MAIN_DB_PREFIX . 'facture_fourn AS f';
 			$sql .= ' INNER JOIN (' . $totals . ') AS totals ON totals.invoice_id = f.rowid';
 			$sql .= $joins . $scope . ' ORDER BY f.rowid, ba.ref, ba.rowid, b.dateo, b.num_releve, a.rowid';
@@ -426,6 +436,21 @@ class KreaTaxMatchService
 						'accounts' => array(),
 						'operation_dates' => array(),
 						'statements' => array(),
+						'payments' => array(),
+					);
+				}
+				if (!empty($obj->allocation_id)) {
+					$bankLineId = (int) $obj->bank_line_id;
+					$result[$invoiceId]['payments'][] = array(
+						'payment_id' => (int) $obj->payment_id,
+						'payment_ref' => (string) $obj->payment_ref,
+						'payment_date' => $this->formatDateOnly($obj->payment_date),
+						'amount' => (string) $obj->allocation_amount,
+						'reconciled' => ((int) $obj->allocation_reconciled === 1),
+						'bank_line_id' => $bankLineId,
+						'account' => $bankLineId > 0 ? array('id' => (int) $obj->account_id, 'ref' => (string) $obj->account_ref) : null,
+						'operation_date' => $bankLineId > 0 ? $this->formatDateOnly($obj->operation_date) : '',
+						'statement' => $bankLineId > 0 ? trim((string) $obj->statement_ref) : '',
 					);
 				}
 				if (!empty($obj->account_id)) {
@@ -449,6 +474,10 @@ class KreaTaxMatchService
 			sort($invoice['operation_dates'], SORT_STRING);
 			$invoice['statements'] = array_values($invoice['statements']);
 			sort($invoice['statements'], SORT_STRING);
+			usort($invoice['payments'], static function ($a, $b) {
+				$cmp = strcmp($a['payment_date'], $b['payment_date']);
+				return $cmp !== 0 ? $cmp : strcmp($a['payment_ref'], $b['payment_ref']);
+			});
 		}
 		unset($invoice);
 

@@ -108,6 +108,8 @@ foreach (array(false, true) as $bankReport) {
 	$limit = 50; $sortfield = 'at_date'; $sortorder = 'ASC'; $searchStatus = 'matched';
 	$searchSupplier = 'Synthetic & supplier'; $searchVat = '123456789'; $searchRef = 'REF / 1';
 	$searchAmount = '12.34'; $searchDolRef = 'SYN-11'; $searchNote = 'Reviewed <note>';
+	$searchBankStatus = $bankReport ? 'partial' : 'all'; $searchBankAccount = $bankReport ? 71 : 0;
+	$searchSent = $bankReport ? 'no' : 'all'; $searchView = $bankReport ? 'awaiting' : 'all';
 	eval($redirectSource);
 	$url = $buildRedirectUrl(3);
 	parse_str(parse_url($url, PHP_URL_QUERY), $parameters);
@@ -117,6 +119,12 @@ foreach (array(false, true) as $bankReport) {
 	foreach (array('status' => $searchStatus, 'supplier' => $searchSupplier, 'vat' => $searchVat, 'ref' => $searchRef, 'amount' => $searchAmount, 'dol_ref' => $searchDolRef, 'note' => $searchNote) as $name => $value) {
 		checkMatchBankNavigation($parameters['search_' . $name] === $value, 'POST redirects preserve encoded filter: ' . $name);
 	}
+	foreach (array('bank_status' => 'partial', 'bank_account' => '71', 'sent' => 'no', 'view' => 'awaiting') as $name => $value) {
+		checkMatchBankNavigation($bankReport ? ($parameters['search_' . $name] ?? null) === $value : !isset($parameters['search_' . $name]), 'Bank list state is preserved only on the bank report: ' . $name);
+	}
+	$exportQuery = array();
+	parse_str(parse_url($buildRedirectUrl(0, array(), 'export_csv'), PHP_URL_QUERY), $exportQuery);
+	checkMatchBankNavigation($exportQuery['action'] === 'export_csv' && substr_count($buildRedirectUrl(0, array(), 'export_csv'), 'action=') === 1, 'Export links carry exactly one action');
 }
 
 print 'PASS: ' . $checks . " native report menu permissions and route checks.\n";

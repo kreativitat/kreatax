@@ -1,5 +1,21 @@
 # KreaTax ChangeLog
 
+## [1.28.0] - 2026-11-11
+
+### Added
+- Added summary cards to the fiscal and bank report for reconciled payments, payments to reconcile, no recorded payments, fiscal discrepancies and documents missing in Dolibarr. Each card counts every matching document once and links to the filtered list. A recorded-payment progress line accompanies them.
+- Added work-queue views (Needs attention, Awaiting bank, Fully reconciled, All), bank status, bank account and sent-to-accountant filters, and sorting by bank status.
+- Added an expandable row per supplier invoice that lists each recorded payment allocation separately, with links to the native payment card and bank line.
+- Added a page-total footer and a read-only semicolon-separated CSV export of the full filtered and sorted set, with a UTF-8 BOM, language decimal separator, CSRF token and formula-injection protection. The export is disabled while bank evidence is unavailable.
+
+### Changed
+- Redesigned the fiscal and bank report as a compact 12-column layout with one bank status cell (badge, payment-count progress bar, reconciled and pending amounts) and one evidence cell listing all accounts, operation dates and statements.
+- Loaded bank evidence for all searched invoices instead of only the visible page, so filters, views, totals and sorting are correct across pages. The original fiscal matching report is unchanged.
+
+### Fixed
+- Preserved Portuguese negative CSV amounts as numbers and neutralized formula prefixes behind leading whitespace. Bank amounts appear once per invoice in the export.
+- Kept summary-card links aligned with their totals, including partially reconciled invoices, and normalized scientific-notation monetary inputs before decimal addition.
+
 ## [1.27.1] - 2026-11-11
 
 ### Fixed

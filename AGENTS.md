@@ -339,13 +339,34 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- 2026-11-11: Version 1.28.0 turns `bankreconciliation.php` into a work-queue
+  report. Summary cards, the progress line, views (Needs attention, Awaiting
+  bank, Fully reconciled, All), bank status, bank account and sent-to-accountant
+  filters and bank-status sorting derive from the full searched set; cards and
+  view counts are computed before bank status, account, accountant and view
+  selections, count each supplier invoice once for bank figures, and show
+  Unavailable rather than zero when the lookup fails. The footer totals only
+  the visible page. Bank evidence
+  therefore loads for all searched invoices, not the visible page. The list
+  computation sits in the `// List computation` block of `match.php`, before
+  page output, so the read-only semicolon CSV export (UTF-8 BOM,
+  formula-injection guard, CSRF token, language decimal separator, full
+  filtered and sorted set, disabled while
+  evidence is unavailable) can run before `llxHeader()`. Bank request
+  parameters are read only when `KREATAX_BANK_RECONCILIATION_REPORT` is
+  defined; the original `match.php` output and behaviour are unchanged. The
+  service projection adds a per-invoice `payments` list: nonbank retention
+  settlements are never listed, bank line, account and statement appear only
+  for accounts owned by the active company, and foreign payments expose only
+  the owned allocation amount. No schema, cron, permission or menu change.
 - 2026-11-11: The original `match.php` report retains its fiscal columns and
   original navigation. `bankreconciliation.php` is the separate fiscal and bank
   report, with its own KreaTax Billing menu entry. Its server-defined
   `KREATAX_BANK_RECONCILIATION_REPORT` flag selects the shared controller mode;
   request parameters must never enable the enhanced mode on the original page.
-  The separate report loads native bank reconciliation evidence only for the
-  visible page through `KreaTaxMatchService::fetchSupplierInvoiceBankReconciliation()`.
+  The separate report loads native bank reconciliation evidence for every
+  searched invoice (chunks of 500) through
+  `KreaTaxMatchService::fetchSupplierInvoiceBankReconciliation()`.
   Require internal KreaTax, native supplier invoice and bank readers; scope
   invoices, payments and accounts directly to the active company. Amounts use
   signed per-invoice allocations in company currency, never whole bank movements
@@ -443,6 +464,11 @@ If repository context is incomplete:
 Do not present partial work as complete.
 
 ## Deprecated Knowledge
+
+- 2026-11-11: The version 1.27.x rule that the separate bank report loads bank
+  evidence only for the visible page was superseded by version 1.28.0. Filters,
+  views, summary cards, totals, sorting and export need evidence for the whole
+  searched set, so it is now loaded for all searched invoices in chunks of 500.
 
 - 2026-07-16: The version 1.26.8 rule that `fk_user` must never default to the
   authenticated API user was superseded after confirming the operational

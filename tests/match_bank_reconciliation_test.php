@@ -266,6 +266,17 @@ checkMatchBank($rows[29]['accounts'] === array(array('id' => 71, 'ref' => 'BANK 
 checkMatchBank($rows[29]['operation_dates'] === array('2026-11-02', '2026-11-03') && $rows[29]['statements'] === array('ST-001', 'ST-002'), 'All linked dates and statements remain visible in deterministic order.');
 checkMatchBank($rows[30]['status'] === 'pending', 'A foreign dictionary marker cannot classify a payment as nonbank.');
 checkMatchBankAmount($rows[30]['pending_amount'], '14', 'Foreign payment-mode metadata cannot hide the owned allocation.');
+checkMatchBank(count($rows[12]['payments']) === 2, 'Each ordinary allocation is listed separately.');
+checkMatchBank($rows[12]['payments'][0]['payment_ref'] === 'PAY-202' && $rows[12]['payments'][0]['reconciled'] === true && $rows[12]['payments'][0]['bank_line_id'] === 102 && $rows[12]['payments'][0]['account'] === array('id' => 71, 'ref' => 'BANK A'), 'Reconciled allocations keep their owned bank line and account.');
+checkMatchBank($rows[12]['payments'][1]['payment_ref'] === 'PAY-203' && $rows[12]['payments'][1]['reconciled'] === false && $rows[12]['payments'][1]['statement'] === 'NOT-YET', 'Pending allocations stay pending with their native statement field.');
+checkMatchBankAmount($rows[13]['payments'][0]['amount'], '20', 'Payment detail uses this invoice allocation, never the whole payment.');
+checkMatchBank($rows[12]['payments'][0]['payment_date'] === '2026-11-03' && $rows[12]['payments'][0]['operation_date'] === '2026-11-03', 'Payment and bank operation dates are exposed as dates only.');
+checkMatchBank(count($rows[17]['payments']) === 1 && $rows[17]['payments'][0]['payment_id'] === 0 && $rows[17]['payments'][0]['payment_ref'] === '' && $rows[17]['payments'][0]['account'] === null, 'A foreign payment exposes only the owned allocation amount.');
+checkMatchBank($rows[18]['payments'][0]['payment_id'] === 207 && $rows[18]['payments'][0]['bank_line_id'] === 0 && $rows[18]['payments'][0]['account'] === null && $rows[18]['payments'][0]['statement'] === '', 'A movement in a foreign account exposes no bank line metadata.');
+checkMatchBank($rows[23]['payments'][0]['bank_line_id'] === 0 && $rows[23]['payments'][0]['reconciled'] === false, 'An orphan bank link is listed as pending without a bank line.');
+checkMatchBank($rows[20]['payments'] === array() && count($rows[26]['payments']) === 1 && $rows[26]['payments'][0]['payment_ref'] === 'PAY-201', 'Nonbank retention settlements are never listed as payments.');
+checkMatchBank($rows[10]['payments'] === array(), 'Invoices without recorded payments list no allocations.');
+checkMatchBank(array_column($rows[29]['payments'], 'payment_ref') === array('PAY-201', 'PAY-202'), 'Payment detail is ordered by payment date and reference.');
 checkMatchBank(strpos(json_encode($rows), 'FOREIGN-PRIVATE') === false && strpos(json_encode($rows), 'OTHER-PRIVATE') === false, 'Foreign metadata never enters the result.');
 checkMatchBank(!array_key_exists('reconciled_at', $rows[11]) && !array_key_exists('reconciliation_date', $rows[11]), 'Native records must not invent an unavailable reconciliation timestamp.');
 

@@ -3,10 +3,46 @@
 The original `match.php` fiscal matching report retains its columns, title and
 three-tab navigation. The separate `bankreconciliation.php` page is available
 from KreaTax's “Fiscal and bank reconciliation report” entry under Billing /
-Supplier invoices (pt_PT: “Relatório fiscal e bancário”). It adds six read-only
-columns to the fiscal report for matched supplier invoices: bank reconciliation status,
-reconciled recorded payments, recorded payments awaiting reconciliation, bank
-accounts, bank operation dates and statement references.
+Supplier invoices (pt_PT: “Relatório fiscal e bancário”). Since version 1.28.0
+it is a read-only work-queue report over the fiscal data:
+
+- Summary cards: reconciled payments, payments to reconcile, no recorded
+  payments, fiscal discrepancies and missing in Dolibarr. They cover every
+  document matching the search filters; bank status, bank account, accountant
+  and view selections do not narrow them. Bank figures count each supplier
+  invoice once (the no-payment card sums supplier invoice totals); fiscal
+  counts are per AT document. The reconciled amount includes the reconciled
+  allocations of partially reconciled invoices. Each card links to its list and
+  clears selections that would empty it. A recorded-payment progress line
+  accompanies them. When the bank lookup fails, every bank-derived figure and
+  view count shows Unavailable, never zero.
+- Views: Needs attention (fiscal discrepancy or missing, or bank pending,
+  partial or unavailable), Awaiting bank (pending or partial), Fully reconciled
+  and All.
+- Filters for bank status, bank account (options come from accounts present in
+  the current results) and sent to accountant, plus sorting by bank status.
+- A compact 12-column layout. AT reference and AT id, and supplier and NIF, are
+  stacked. One bank status cell shows the badge, a recorded-payment-count
+  progress bar and reconciled and pending amounts. One evidence cell lists all
+  accounts, operation dates and statements.
+- An expandable row per invoice lists each recorded payment allocation
+  separately, with links to the native payment card and bank line.
+- A footer with totals for the visible page, and a read-only semicolon CSV
+  export (UTF-8 BOM, formula-injection guard, amounts with the user's language
+  decimal separator, CSRF token) of the full filtered and sorted set, built by
+  `kreataxmatchBankReportCsvLines()`. The export is disabled while bank
+  the bank lookup fails. Shared-company invoice rows retain unavailable bank
+  values and contribute no bank amounts.
+
+Summary-card links clear account and accountant selections, which do not narrow
+their totals. The reconciled-amount card includes partially reconciled invoices;
+the Fully reconciled view keeps its stricter scope. CSV retains every AT row but
+emits bank amounts only on the first occurrence of each supplier invoice, so
+those columns can be summed without duplicating allocations.
+
+Nonbank retention settlements are never listed as payments. Bank line, account
+and statement appear only for accounts owned by the current company. A foreign
+payment exposes only the allocation amount owned by the current company.
 
 Both entry points share the existing fiscal controller, matcher and action
 handlers. Only the separate server entry point defines
@@ -51,8 +87,12 @@ come from `/fourn/facture/list.php`. Retain native title, tabs, pagination,
 filters, list classes and badges. The native `classforhorizontalscrolloftabs`
 page layout and scoped column widths preserve readable identifiers and manual
 actions inside the horizontally scrollable table while retaining the left menu.
-Bank evidence loads after pagination and does not alter fiscal matching,
-manual approvals, filtering or sorting.
+Bank evidence loads for all searched invoices (chunks of 500 per query), not
+only the visible page, so filters, views, totals and sorting are correct across
+pages. The list is computed in the `// List computation` block of `match.php`
+before page output, which lets the CSV export run before `llxHeader()`. Bank
+parameters are read only when `KREATAX_BANK_RECONCILIATION_REPORT` is defined.
+Bank evidence does not alter fiscal matching or manual approvals.
 
 ## Validation and deployment
 
@@ -80,11 +120,15 @@ The local PHP CLI needs `mysqli` and `bcmath`. Set `KREATAX_DOLIBARR_ROOT` when
 the native source is not two levels above the module root. Never reuse an
 installation database or change the fixed fixture endpoint.
 
-Deploy `bankreconciliation.php`, `match.php`, `class/KreaTaxMatchService.class.php`,
+Version 1.28.0 deploys `match.php`, `class/KreaTaxMatchService.class.php`,
 `lib/kreataxmatch.lib.php`, both `langs/*/kreataxmatch.lang` files and
-`core/modules/modKreaTax.class.php`, plus `scripts/refresh_bank_report_menu.php`,
-together after saving their existing copies
-outside the webroot. Register the new descriptor menu through the focused
+`core/modules/modKreaTax.class.php` together (`bankreconciliation.php` is
+unchanged), after saving their existing copies outside the webroot. It needs no
+menu refresh, schema or data migration, cron change or new permission. Roll
+back the same file set together.
+
+For the initial 1.27.x install, deploy `bankreconciliation.php` and
+`scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused
 menu-only refresh helper; never disable/reactivate the module or run activation
 upgrades for this report. No schema or financial data migration, cron change or
 KreaBank deployment is needed. Roll back the same file set together.
@@ -105,10 +149,10 @@ Verify report rendering, pagination and the new columns with GET requests;
 never reconcile or create a live financial record to test this report.
 
 Version 1.27.0's payment projection was checked on PHP 8.4 locally and PHP 8.1.34 in production.
-The disposable MariaDB suite passes 65 checks; version 1.27.1's synthetic
-report view passes 116 checks, including separate routes, both accounting-column
-settings, English/Portuguese labels and lookup failure.
-`php tests/match_bank_report_navigation_test.php` passes 46 no-bootstrap native
+Version 1.28.0 validation: the disposable MariaDB service suite passes 76
+checks; the synthetic report view test passes 236 checks, including separate
+routes, English/Portuguese labels and lookup failure;
+`php tests/match_bank_report_navigation_test.php` passes 56 no-bootstrap native
 menu and route checks. `php tests/match_bank_report_menu_test.php` passes 43
 checks against native `Menubase` and a dedicated disposable menu fixture,
 including idempotence, rollback, original-menu preservation and global scope.
