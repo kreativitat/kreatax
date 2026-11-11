@@ -87,7 +87,7 @@ class MatchBankViewService
 	}
 }
 
-function renderMatchBankView($bankReport = true, $showAccounting = true, $fail = false, $pageNumber = 0, $locale = 'en_US', $canReadBank = true, array $bankFilters = array())
+function renderMatchBankView($bankReport = true, $showAccounting = true, $fail = false, $pageNumber = 0, $locale = 'en_US', $canReadBank = true, array $bankFilters = array(), $menuContext = 'billing')
 {
 	global $langs, $user;
 	$conf = (object) array('currency' => 'EUR', 'liste_limit' => 25);
@@ -99,12 +99,13 @@ function renderMatchBankView($bankReport = true, $showAccounting = true, $fail =
 	$user = new MatchBankViewUser();
 	$user->canReadBank = $canReadBank;
 	$isBankReconciliationReport = $bankReport;
+	$mainmenu = $menuContext === 'bank' ? 'bank' : 'billing';
 	$reportPage = '/custom/kreatax/' . ($bankReport ? 'bankreconciliation.php' : 'match.php');
-	$reportLeftmenu = $bankReport ? 'kreataxbankreport' : 'kreataxmatch';
+	$reportLeftmenu = $bankReport ? ($mainmenu === 'bank' ? 'kreataxbankreport_bank' : 'kreataxbankreport') : 'kreataxmatch';
 	$reportTitleKey = $bankReport ? 'KreaTaxMatchBankReportTitle' : 'KreaTaxMatchDashboardTitle';
 	$showAccountingColumn = $showAccounting;
 	$canWrite = true;
-	$mainmenu = 'billing'; $leftmenu = $reportLeftmenu; $dateStart = ''; $dateEnd = '';
+	$leftmenu = $reportLeftmenu; $dateStart = ''; $dateEnd = '';
 	$searchStatus = 'all'; $searchSupplier = ''; $searchVat = ''; $searchRef = ''; $searchAmount = ''; $searchDolRef = ''; $searchNote = '';
 	$searchBankStatus = 'all'; $searchBankAccount = 0; $searchSent = 'all'; $searchView = 'all';
 	$duplicateFirstDocument = !empty($bankFilters['duplicate']);
@@ -112,7 +113,7 @@ function renderMatchBankView($bankReport = true, $showAccounting = true, $fail =
 	extract($bankFilters);
 	$action = 'view';
 	$sortfield = 'at_date'; $sortorder = 'DESC'; $limit = 2; $page = $pageNumber;
-	$param = 'mainmenu=billing&leftmenu=' . $reportLeftmenu . '&action=view';
+	$param = 'mainmenu=' . $mainmenu . '&leftmenu=' . $reportLeftmenu . '&action=view';
 	$documentsCount = 3; $invoiceCount = 2;
 	$invoiceOptionsByPrimaryKey = array(); $invoiceOptionsByVat = array('123456789' => array(11 => 'Invoice 11'));
 	$invoiceOptionByInvoiceId = array(11 => 'Invoice 11', 12 => 'Invoice 12');
@@ -335,6 +336,26 @@ checkMatchBankView(strpos($portugueseHtml, '<title>' . $langs->trans('KreaTaxMat
 list($fiscalOnlyHtml, $fiscalOnlyIds) = renderMatchBankView(false, true, false, 0, 'en_US', false);
 checkMatchBankView($fiscalOnlyIds === array() && matchBankViewXPath($fiscalOnlyHtml)->query('//th[contains(@class,"krea-bank-heading")]')->length === 0, 'Fiscal readers retain the original report without bank permissions');
 checkMatchBankView(matchBankViewXPath($fiscalOnlyHtml)->query('//nav/a')->length === 3, 'Fiscal-only readers retain their original three operational tabs');
+list($bankMenuHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array(), 'bank');
+$bankMenuXpath = matchBankViewXPath($bankMenuHtml);
+checkMatchBankView($bankMenuXpath->query('//nav/a')->length === 4 && $bankMenuXpath->query('//nav/a[contains(@href,"bankreconciliation.php")]')->length === 1, 'The Bank entry retains the shared four tabs with one bank report tab');
+checkMatchBankView($bankMenuXpath->query('//nav')->item(0)->getAttribute('data-selected') === 'bankreport', 'The Bank entry selects the same bank report tab');
+foreach ($bankMenuXpath->query('//input[@name="mainmenu"]') as $input) {
+	checkMatchBankView($input->getAttribute('value') === 'bank', 'Bank report search and inline actions preserve the Bank main menu');
+}
+foreach ($bankMenuXpath->query('//input[@name="leftmenu"]') as $input) {
+	checkMatchBankView($input->getAttribute('value') === 'kreataxbankreport_bank', 'Bank report search and inline actions preserve the distinct Bank left-menu entry');
+}
+foreach ($bankMenuXpath->query('//nav/a[contains(@href,"bankreconciliation.php")]|//a[contains(@class,"krea-summary-card")]|//a[contains(@class,"krea-view-tab")]|//a[contains(@href,"action=export_csv")]') as $link) {
+	$linkQuery = array();
+	parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $linkQuery);
+	checkMatchBankView(($linkQuery['mainmenu'] ?? '') === 'bank' && ($linkQuery['leftmenu'] ?? '') === 'kreataxbankreport_bank', 'Bank report tab, filters, summary cards and CSV links stay in the Bank menu');
+}
+foreach ($bankMenuXpath->query('//nav/a[not(contains(@href,"bankreconciliation.php"))]') as $link) {
+	$linkQuery = array();
+	parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $linkQuery);
+	checkMatchBankView(($linkQuery['mainmenu'] ?? '') === 'billing' && ($linkQuery['leftmenu'] ?? '') === 'kreataxmatch', 'The original fiscal tabs keep their existing Billing routes from Bank context');
+}
 $bankDenied = false;
 try { renderMatchBankView(true, true, false, 0, 'en_US', false); } catch (RuntimeException $e) { $bankDenied = $e->getMessage() === 'Access denied'; }
 checkMatchBankView($bankDenied, 'Direct access to the separate bank report requires native bank read permission');

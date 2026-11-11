@@ -48,9 +48,10 @@ function kreataxmatchAdminPrepareHead()
 /**
  * Prepare operational pages header.
  *
+ * @param string $mainmenu Current menu context (bank or billing)
  * @return array<array{string,string,string}>
  */
-function kreataxmatchPrepareHead()
+function kreataxmatchPrepareHead($mainmenu = 'billing')
 {
 	global $langs, $user;
 
@@ -81,7 +82,9 @@ function kreataxmatchPrepareHead()
 		&& (getDolGlobalString('MAIN_USE_NEW_SUPPLIERMOD')
 			? $user->hasRight('supplier_invoice', 'lire')
 			: $user->hasRight('fournisseur', 'facture', 'lire'))) {
-		$head[$h][0] = dol_buildpath('/custom/kreatax/bankreconciliation.php', 1).'?mainmenu=billing&leftmenu=kreataxbankreport&action=view';
+		$bankMainmenu = $mainmenu === 'bank' ? 'bank' : 'billing';
+		$bankLeftmenu = $bankMainmenu === 'bank' ? 'kreataxbankreport_bank' : 'kreataxbankreport';
+		$head[$h][0] = dol_buildpath('/custom/kreatax/bankreconciliation.php', 1).'?mainmenu='.$bankMainmenu.'&leftmenu='.$bankLeftmenu.'&action=view';
 		$head[$h][1] = $langs->trans('KreaTaxMatchBankReportTitle');
 		$head[$h][2] = 'bankreport';
 	}

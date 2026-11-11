@@ -88,6 +88,7 @@ $action   = GETPOST('action',   'aZ09');
 $mainmenu = GETPOST('mainmenu', 'aZ09');
 $leftmenu = GETPOST('leftmenu', 'aZ09');
 if ($isBankReconciliationReport) {
+	$reportLeftmenu = $mainmenu === 'bank' ? 'kreataxbankreport_bank' : 'kreataxbankreport';
 	$leftmenu = $reportLeftmenu;
 }
 
@@ -1200,7 +1201,7 @@ print '<style>
 
 print load_fiche_titre($title, '', 'generic');
 
-$head = kreataxmatchPrepareHead();
+$head = kreataxmatchPrepareHead($mainmenu);
 print dol_get_fiche_head($head, $isBankReconciliationReport ? 'bankreport' : 'dashboard', $title, 0, 'generic');
 
 if ($listReady) {

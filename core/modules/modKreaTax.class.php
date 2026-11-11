@@ -62,7 +62,7 @@ class modKreaTax extends DolibarrModules
 		$this->descriptionlong = 'KreaTaxDescriptionLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
-		$this->version = '1.28.1';
+		$this->version = '1.28.2';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'kreatax@kreatax';
 
@@ -263,6 +263,12 @@ class modKreaTax extends DolibarrModules
 			'target' => '',
 			'user' => 0,
 		);
+		$this->menu[$r] = $this->menu[$r - 1];
+		$this->menu[$r]['fk_menu'] = 'fk_mainmenu=bank,fk_leftmenu=bank';
+		$this->menu[$r]['mainmenu'] = 'bank';
+		$this->menu[$r]['leftmenu'] = 'kreataxbankreport_bank';
+		$this->menu[$r]['url'] = '/custom/kreatax/bankreconciliation.php?mainmenu=bank&leftmenu=kreataxbankreport_bank&action=view';
+		$this->menu[$r]['position'] = 180;
 	}
 
 	/**

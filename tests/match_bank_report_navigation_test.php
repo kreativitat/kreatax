@@ -42,17 +42,26 @@ function checkMatchBankNavigation($condition, $message)
 
 $originalMenus = array_values(array_filter($module->menu, static function ($menu) { return $menu['leftmenu'] === 'kreataxmatch'; }));
 $bankMenus = array_values(array_filter($module->menu, static function ($menu) { return $menu['leftmenu'] === 'kreataxbankreport'; }));
+$bankSectionMenus = array_values(array_filter($module->menu, static function ($menu) { return $menu['leftmenu'] === 'kreataxbankreport_bank'; }));
 checkMatchBankNavigation(count($originalMenus) === 1 && count($bankMenus) === 1, 'Original and separate bank reports each require exactly one menu entry');
+checkMatchBankNavigation(count($bankSectionMenus) === 1, 'The Bank section contains exactly one additional link to the same report');
 $original = $originalMenus[0];
 $bank = $bankMenus[0];
+$bankSection = $bankSectionMenus[0];
 checkMatchBankNavigation($original['url'] === '/custom/kreatax/match.php?mainmenu=billing&leftmenu=kreataxmatch&action=view', 'The existing fiscal report menu must retain its original route');
 checkMatchBankNavigation($bank['url'] === '/custom/kreatax/bankreconciliation.php?mainmenu=billing&leftmenu=kreataxbankreport&action=view', 'The new report requires its own fixed menu route');
 checkMatchBankNavigation($bank['titre'] === 'KreaTaxMatchBankReportTitle' && $bank['mainmenu'] === 'billing' && $bank['position'] === 1996, 'The separate report belongs beside fiscal matching in Billing');
 checkMatchBankNavigation($bank['user'] === 0, 'The bank report menu is internal-only');
+checkMatchBankNavigation($bankSection['url'] === '/custom/kreatax/bankreconciliation.php?mainmenu=bank&leftmenu=kreataxbankreport_bank&action=view', 'The Bank menu uses its distinct main and left-menu context');
+checkMatchBankNavigation($bankSection['fk_menu'] === 'fk_mainmenu=bank,fk_leftmenu=bank' && $bankSection['mainmenu'] === 'bank' && $bankSection['position'] === 180, 'The report link sits under the native Bank left-menu parent');
+foreach (array('titre', 'langs', 'enabled', 'perms', 'user', 'target') as $field) {
+	checkMatchBankNavigation($bankSection[$field] === $bank[$field], 'The Bank and Billing links share the same report policy: ' . $field);
+}
 checkMatchBankNavigation(verifCond($bank['perms']) === true, 'Native evaluator accepts all required bank report read permissions');
+checkMatchBankNavigation(verifCond($bankSection['perms']) === true, 'Native evaluator accepts the same read permissions in the Bank menu');
 foreach (array('kreatax.match.read', 'banque.lire', 'fournisseur.facture.lire') as $right) {
 	$user->rights = array_values(array_diff((new MatchBankNavigationUser())->rights, array($right)));
-	checkMatchBankNavigation(verifCond($bank['perms']) === false, 'Native menu evaluator denies missing permission: ' . $right);
+	checkMatchBankNavigation(verifCond($bank['perms']) === false && verifCond($bankSection['perms']) === false, 'Both report menu entries deny missing permission: ' . $right);
 }
 $user = new MatchBankNavigationUser();
 $user->rights = array('kreatax.match.read');
@@ -101,6 +110,12 @@ foreach (array('match.php' => 'dashboard', 'documents.php' => 'documents', 'down
 	$sharedHead = $head;
 }
 checkMatchBankNavigation($sharedHead[3][0] === '/custom/kreatax/bankreconciliation.php?mainmenu=billing&leftmenu=kreataxbankreport&action=view', 'The shared bank tab points to the distinct authorized report route');
+$bankContextHead = kreataxmatchPrepareHead('bank');
+checkMatchBankNavigation($bankContextHead[3][0] === '/custom/kreatax/bankreconciliation.php?mainmenu=bank&leftmenu=kreataxbankreport_bank&action=view', 'The shared bank report tab retains Bank context when requested');
+checkMatchBankNavigation(array_slice($bankContextHead, 0, 3) === array_slice($sharedHead, 0, 3), 'Bank context never changes the original three fiscal tab routes');
+foreach (array('', 'billing', 'BANK', 'https://invalid.example/bank') as $context) {
+	checkMatchBankNavigation(kreataxmatchPrepareHead($context) === $sharedHead, 'Unknown or non-Bank tab context falls back to the existing Billing routes');
+}
 foreach (array('kreatax.match.read', 'banque.lire', 'fournisseur.facture.lire') as $right) {
 	$user->rights = array_values(array_diff((new MatchBankNavigationUser())->rights, array($right)));
 	checkMatchBankNavigation(array_column(kreataxmatchPrepareHead(), 2) === array('dashboard', 'documents', 'download'), 'The shared bank tab requires permission: ' . $right);
@@ -171,6 +186,25 @@ foreach (array(false, true) as $bankReport) {
 	$exportQuery = array();
 	parse_str(parse_url($buildRedirectUrl(0, array(), 'export_csv'), PHP_URL_QUERY), $exportQuery);
 	checkMatchBankNavigation($exportQuery['action'] === 'export_csv' && substr_count($buildRedirectUrl(0, array(), 'export_csv'), 'action=') === 1, 'Export links carry exactly one action');
+}
+
+// Exercise the actual request context initializer for the separate Bank entry.
+$requestStart = strpos($source, '$action   = GETPOST');
+$requestEnd = strpos($source, '// Date range', $requestStart);
+checkMatchBankNavigation($requestStart !== false && $requestEnd !== false, 'The report request context block is available for executable checks');
+$requestSource = substr($source, $requestStart, $requestEnd - $requestStart);
+$_POST = array();
+$_GET = array('action' => 'view', 'mainmenu' => 'bank', 'leftmenu' => 'kreataxmatch');
+eval($routeSource);
+eval($requestSource);
+checkMatchBankNavigation($mainmenu === 'bank' && $leftmenu === 'kreataxbankreport_bank' && $reportLeftmenu === 'kreataxbankreport_bank', 'The separate Bank entry overrides a stale Billing left-menu parameter');
+eval($redirectSource);
+foreach (array('view', 'export_csv') as $urlAction) {
+	$contextQuery = array();
+	$contextUrl = $buildRedirectUrl(3, array(), $urlAction);
+	parse_str(parse_url($contextUrl, PHP_URL_QUERY), $contextQuery);
+	checkMatchBankNavigation(parse_url($contextUrl, PHP_URL_PATH) === '/custom/kreatax/bankreconciliation.php' && $contextQuery['mainmenu'] === 'bank' && $contextQuery['leftmenu'] === 'kreataxbankreport_bank' && $contextQuery['action'] === $urlAction, 'Bank context survives inline redirects and export: ' . $urlAction);
+	checkMatchBankNavigation($contextQuery['search_bank_status'] === 'partial' && $contextQuery['search_bank_account'] === '71' && $contextQuery['search_view'] === 'awaiting', 'Bank context changes preserve the existing filtered report state');
 }
 
 print 'PASS: ' . $checks . " native report menu permissions and route checks.\n";

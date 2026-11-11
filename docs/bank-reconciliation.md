@@ -6,7 +6,10 @@ report use the same four operational tabs, with the current page selected. The
 bank report tab respects its feature, module and internal read-permission checks.
 The separate `bankreconciliation.php` page is available
 from KreaTax's “Fiscal and bank reconciliation report” entry under Billing /
-Supplier invoices (pt_PT: “Relatório fiscal e bancário”). Since version 1.28.0
+Supplier invoices (pt_PT: “Relatório fiscal e bancário”), and since version
+1.28.2 from the Bank left menu. Both entries use the same report and read
+permissions; opening it from Bank preserves that menu through filtering,
+paging, sorting, export and redirects. Since version 1.28.0
 it is a read-only work-queue report over the fiscal data:
 
 - Summary cards: reconciled payments, payments to reconcile, no recorded
@@ -33,8 +36,8 @@ it is a read-only work-queue report over the fiscal data:
 - A footer with totals for the visible page, and a read-only semicolon CSV
   export (UTF-8 BOM, formula-injection guard, amounts with the user's language
   decimal separator, CSRF token) of the full filtered and sorted set, built by
-  `kreataxmatchBankReportCsvLines()`. The export is disabled while bank
-  the bank lookup fails. Shared-company invoice rows retain unavailable bank
+  `kreataxmatchBankReportCsvLines()`. The export is disabled when the bank
+  lookup fails. Shared-company invoice rows retain unavailable bank
   values and contribute no bank amounts.
 
 Summary-card links clear account and accountant selections, which do not narrow
@@ -135,6 +138,22 @@ Version 1.28.1 updates only `lib/kreataxmatch.lib.php`, `match.php` and
 existing copies outside the webroot; no module activation or menu refresh is
 required. Check the four tabs and correct selection on all four operational
 pages. Roll back those three files together.
+
+Version 1.28.2 deploys those same three files and
+`scripts/refresh_bank_report_menu.php`. Preview and register only the new Bank
+menu in the existing KreaTax company scopes, then repeat the preview to verify
+unchanged registrations. Existing Billing menus remain untouched:
+
+```sh
+php custom/kreatax/scripts/refresh_bank_report_menu.php --bank
+php custom/kreatax/scripts/refresh_bank_report_menu.php --bank --apply
+php custom/kreatax/scripts/refresh_bank_report_menu.php --bank
+```
+
+No schema migration, module reactivation, scheduler change or KreaBank source
+deployment is needed. The saved file archive restores runtime code; to remove
+the new Bank entry, remove only the newly created `kreataxbankreport_bank`
+menu row IDs recorded by the helper, retaining all existing menus.
 
 For the initial 1.27.x install, deploy `bankreconciliation.php` and
 `scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused

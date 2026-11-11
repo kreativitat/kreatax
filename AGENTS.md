@@ -339,6 +339,12 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- 2026-11-11: Version 1.28.2 also exposes the same read-only fiscal and bank
+  report under the native Bank left menu (`kreataxbankreport_bank`). Keep its
+  permissions identical to Billing, preserve Bank context through the report's
+  tab, filters and redirects, and register only this new menu with
+  `scripts/refresh_bank_report_menu.php --bank --apply`. Do not reactivate the
+  module or change KreaBank to register it.
 - 2026-11-11: Version 1.28.1 shares all four operational tabs through
   `kreataxmatchPrepareHead()`: invoice matching, AT documents, data download and
   the fiscal and bank report. The bank tab requires the same feature, module,

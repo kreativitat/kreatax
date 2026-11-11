@@ -92,10 +92,10 @@ function checkBankMenu($condition, $message)
 	if (!$condition) { throw new RuntimeException('FAIL: ' . $message); }
 }
 
-function bankMenuSnapshot($connection, $originalOnly = false)
+function bankMenuSnapshot($connection, $originalOnly = false, $reportLeftmenu = 'kreataxbankreport')
 {
 	$sql = 'SELECT * FROM ' . MAIN_DB_PREFIX . 'menu';
-	if ($originalOnly) { $sql .= " WHERE leftmenu <> 'kreataxbankreport'"; }
+	if ($originalOnly) { $sql .= " WHERE leftmenu <> '" . $connection->real_escape_string($reportLeftmenu) . "'"; }
 	return $connection->query($sql . ' ORDER BY rowid')->fetch_all(MYSQLI_ASSOC);
 }
 
@@ -106,13 +106,13 @@ function seedBankMenu($db, $entity, $leftmenu = 'kreataxmatch', $module = 'kreat
 		. "', -1, 'billing', 'suppliers_bills', 1995, '/custom/kreatax/match.php?mainmenu=billing&leftmenu=kreataxmatch&action=view', 'KreaTaxMatchMenu', 'ORIGINAL-PERMS', 'ORIGINAL-ENABLED', 2)");
 }
 
-function checkBankMenuFailure($db, $module, $expectedMessage)
+function checkBankMenuFailure($db, $module, $expectedMessage, $context = 'billing')
 {
 	global $conf;
 	$before = bankMenuSnapshot($db->connection);
 	$originalEntity = $conf->entity;
 	$caught = false;
-	try { kreataxRefreshBankReportMenu($db, $module, true); }
+	try { kreataxRefreshBankReportMenu($db, $module, true, $context); }
 	catch (RuntimeException $e) { $caught = strpos($e->getMessage(), $expectedMessage) !== false; }
 	checkBankMenu($caught, 'expected failure is reported: ' . $expectedMessage);
 	checkBankMenu(bankMenuSnapshot($db->connection) === $before, 'failed registration rolls back every insertion');
@@ -207,6 +207,66 @@ try {
 	checkBankMenu(kreataxRefreshBankReportMenu($db, $module) === array(), 'preview does not infer companies from unrelated menus');
 	checkBankMenu(kreataxRefreshBankReportMenu($db, $module, true) === array(), 'apply does not register KreaTax into unregistered companies');
 	checkBankMenu(bankMenuSnapshot($db->connection) === $withoutSources, 'no-source apply preserves unrelated records');
+
+	// Bank registration is an explicit separate context. Existing Billing
+	// entries are neither conflicts nor candidates for an update.
+	seedBankMenu($db, 7);
+	seedBankMenu($db, 8);
+	kreataxRefreshBankReportMenu($db, $module, true);
+	$beforeBank = bankMenuSnapshot($db->connection);
+	$db->queries = array();
+	$bankPreview = kreataxRefreshBankReportMenu($db, $module, false, 'bank');
+	checkBankMenu(array_column($bankPreview, 'entity') === array(7, 8) && array_column($bankPreview, 'action') === array('would_create', 'would_create'), 'Bank preview targets only existing fiscal registration owners');
+	checkBankMenu(bankMenuSnapshot($db->connection) === $beforeBank, 'Bank preview preserves Billing and unrelated rows');
+	checkBankMenu(count(array_filter($db->queries, static function ($sql) { return !preg_match('/^SELECT\b/i', $sql) || stripos($sql, 'GET_LOCK') !== false || stripos($sql, 'FOR UPDATE') !== false; })) === 0, 'Bank preview remains SELECT-only without locks');
+	checkBankMenu(array_column(kreataxRefreshBankReportMenu($db, $module), 'action') === array('unchanged', 'unchanged'), 'Omitting context still targets Billing only');
+	$insertsBeforeBank = $db->insertCount;
+	$bankApplied = kreataxRefreshBankReportMenu($db, $module, true, 'bank');
+	checkBankMenu(array_column($bankApplied, 'action') === array('created', 'created') && $db->insertCount === $insertsBeforeBank + 2, 'Bank apply creates only the two explicitly targeted native menus');
+	checkBankMenu(bankMenuSnapshot($db->connection, true, 'kreataxbankreport_bank') === $beforeBank, 'Bank apply leaves every existing Billing and unrelated row unchanged');
+	$bankRows = $db->connection->query("SELECT * FROM ktbankmenu_menu WHERE leftmenu='kreataxbankreport_bank' ORDER BY entity")->fetch_all(MYSQLI_ASSOC);
+	checkBankMenu(count($bankRows) === 2 && $bankRows[0]['mainmenu'] === 'bank' && $bankRows[0]['fk_mainmenu'] === 'bank' && $bankRows[0]['fk_leftmenu'] === 'bank' && (int) $bankRows[0]['position'] === 180, 'Bank menus use the allowlisted native Bank parent and position');
+	checkBankMenu($bankRows[0]['url'] === '/custom/kreatax/bankreconciliation.php?mainmenu=bank&leftmenu=kreataxbankreport_bank&action=view', 'Bank menu persists its separate report navigation context');
+	checkBankMenu($bankRows[0]['perms'] === $module->menu[1]['perms'] && $bankRows[0]['enabled'] === $module->menu[1]['enabled'] && $bankRows[0]['usertype'] === '0', 'Bank entry preserves exactly the established report authorization and feature conditions');
+	$afterBank = bankMenuSnapshot($db->connection);
+	checkBankMenu(array_column(kreataxRefreshBankReportMenu($db, $module, true, 'bank'), 'action') === array('unchanged', 'unchanged'), 'Bank repeat apply is idempotent');
+	checkBankMenu(bankMenuSnapshot($db->connection) === $afterBank && $db->insertCount === $insertsBeforeBank + 2 && $conf->entity === 42, 'Bank repeat preserves all rows, timestamps and company state');
+	checkBankMenu(array_column(kreataxRefreshBankReportMenu($db, $module), 'action') === array('unchanged', 'unchanged'), 'Bank registration never changes subsequent Billing refresh behavior');
+	$queriesBeforeBadContext = count($db->queries);
+	$badContextDenied = false;
+	try { kreataxRefreshBankReportMenu($db, $module, true, 'untrusted'); }
+	catch (RuntimeException $e) { $badContextDenied = strpos($e->getMessage(), 'Unsupported') !== false; }
+	checkBankMenu($badContextDenied && count($db->queries) === $queriesBeforeBadContext, 'Non-allowlisted menu contexts fail before querying');
+
+	$db->connection->query("DELETE FROM ktbankmenu_menu WHERE leftmenu='kreataxbankreport_bank' AND entity=7");
+	$db->connection->query("UPDATE ktbankmenu_menu SET perms='BANK-CONFLICT' WHERE leftmenu='kreataxbankreport_bank' AND entity=8");
+	checkBankMenuFailure($db, $module, 'differs from the descriptor', 'bank');
+	$db->connection->query("DELETE FROM ktbankmenu_menu WHERE leftmenu='kreataxbankreport_bank'");
+	$db->insertCount = 0;
+	$db->failOnInsert = 2;
+	checkBankMenuFailure($db, $module, 'Native menu registration failed', 'bank');
+	$db->failOnInsert = 0;
+
+	seedBankMenu($db, 0);
+	$beforeGlobalBank = bankMenuSnapshot($db->connection);
+	checkBankMenu(array_column(kreataxRefreshBankReportMenu($db, $module, false, 'bank'), 'action') === array('would_create', 'covered_by_global_menu', 'covered_by_global_menu'), 'Bank preview predicts global coverage despite preserved per-company Billing entries');
+	$globalBank = kreataxRefreshBankReportMenu($db, $module, true, 'bank');
+	checkBankMenu(array_column($globalBank, 'action') === array('created', 'unchanged', 'unchanged'), 'Bank apply creates one global entry without treating Billing as duplicate');
+	$globalBankRows = $db->connection->query("SELECT * FROM ktbankmenu_menu WHERE leftmenu='kreataxbankreport_bank'")->fetch_all(MYSQLI_ASSOC);
+	checkBankMenu(count($globalBankRows) === 1 && (int) $globalBankRows[0]['entity'] === 0, 'Bank global coverage creates no local duplicates');
+	checkBankMenu(bankMenuSnapshot($db->connection, true, 'kreataxbankreport_bank') === $beforeGlobalBank, 'Global Bank apply preserves every existing Billing/fiscal registration');
+	checkBankMenu(array_column(kreataxRefreshBankReportMenu($db, $module, true, 'bank'), 'action') === array('unchanged', 'unchanged', 'unchanged'), 'Global Bank repeat remains idempotent');
+	$db->connection->query("UPDATE ktbankmenu_menu SET entity=7 WHERE leftmenu='kreataxbankreport_bank'");
+	$beforeBankGlobalConflict = bankMenuSnapshot($db->connection);
+	$bankGlobalConflict = false;
+	try { kreataxRefreshBankReportMenu($db, $module, false, 'bank'); }
+	catch (RuntimeException $e) { $bankGlobalConflict = strpos($e->getMessage(), 'would duplicate') !== false; }
+	checkBankMenu($bankGlobalConflict && bankMenuSnapshot($db->connection) === $beforeBankGlobalConflict, 'Bank global preview detects an existing local Bank entry without writes');
+	checkBankMenuFailure($db, $module, 'Duplicate report menus', 'bank');
+	$db->connection->query("DELETE FROM ktbankmenu_menu WHERE leftmenu='kreataxmatch' AND module='kreatax'");
+	$withoutBankSources = bankMenuSnapshot($db->connection);
+	checkBankMenu(kreataxRefreshBankReportMenu($db, $module, true, 'bank') === array(), 'Bank apply never infers registration scope from report entries alone');
+	checkBankMenu(bankMenuSnapshot($db->connection) === $withoutBankSources, 'Bank apply with no fiscal registration source preserves all menus');
 
 	print 'PASS: ' . $checks . " native bank report menu checks (disposable MariaDB only).\n";
 } finally {

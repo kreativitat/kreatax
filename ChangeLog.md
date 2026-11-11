@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.28.2] - 2026-11-11
+
+### Added
+- Added the fiscal and bank report to the native Bank left menu with its existing read permissions. Its tab, filters, paging, export and redirects retain the Bank menu context.
+
 ## [1.28.1] - 2026-11-11
 
 ### Fixed

@@ -15,31 +15,42 @@ if (PHP_SAPI !== 'cli') {
  * @param DoliDB $db Database connection
  * @param modKreaTax $module Current module descriptor
  * @param bool $apply False previews without writes or locks
+ * @param string $context Allowlisted menu context: billing or bank
  * @return array<int,array<string,mixed>> Planned or completed menu registrations
  * @throws RuntimeException
  */
-function kreataxRefreshBankReportMenu($db, $module, $apply = false)
+function kreataxRefreshBankReportMenu($db, $module, $apply = false, $context = 'billing')
 {
 	global $conf, $user;
 
+	$contexts = array(
+		'billing' => array('mainmenu' => 'billing', 'leftmenu' => 'kreataxbankreport', 'parent' => 'suppliers_bills'),
+		'bank' => array('mainmenu' => 'bank', 'leftmenu' => 'kreataxbankreport_bank', 'parent' => 'bank'),
+	);
+	if (!is_string($context) || !isset($contexts[$context])) {
+		throw new RuntimeException('Unsupported KreaTax report menu context.');
+	}
+	$identity = $contexts[$context];
+	$parent = 'fk_mainmenu=' . $identity['mainmenu'] . ',fk_leftmenu=' . $identity['parent'];
+	$url = '/custom/kreatax/bankreconciliation.php?mainmenu=' . $identity['mainmenu'] . '&leftmenu=' . $identity['leftmenu'] . '&action=view';
 	$definition = null;
 	foreach ($module->menu as $entry) {
-		if ($entry['leftmenu'] === 'kreataxbankreport') {
+		if ($entry['leftmenu'] === $identity['leftmenu']) {
 			if ($definition !== null) {
 				throw new RuntimeException('The report menu is declared more than once.');
 			}
 			$definition = $entry;
 		}
 	}
-	if ($definition === null || $definition['fk_menu'] !== 'fk_mainmenu=billing,fk_leftmenu=suppliers_bills'
-		|| $definition['url'] !== '/custom/kreatax/bankreconciliation.php?mainmenu=billing&leftmenu=kreataxbankreport&action=view'
+	if ($definition === null || $definition['fk_menu'] !== $parent
+		|| $definition['url'] !== $url || $definition['mainmenu'] !== $identity['mainmenu']
 		|| $module->rights_class !== 'kreatax') {
 		throw new RuntimeException('The expected KreaTax report menu definition is unavailable.');
 	}
 	$expected = array(
 		'menu_handler' => 'all', 'module' => 'kreatax', 'type' => $definition['type'],
 		'mainmenu' => $definition['mainmenu'], 'leftmenu' => $definition['leftmenu'],
-		'fk_menu' => -1, 'fk_mainmenu' => 'billing', 'fk_leftmenu' => 'suppliers_bills',
+		'fk_menu' => -1, 'fk_mainmenu' => $identity['mainmenu'], 'fk_leftmenu' => $identity['parent'],
 		'position' => $definition['position'], 'url' => $definition['url'],
 		'titre' => $definition['titre'], 'prefix' => isset($definition['prefix']) ? $definition['prefix'] : '',
 		'langs' => $definition['langs'], 'perms' => $definition['perms'], 'enabled' => $definition['enabled'],
@@ -95,7 +106,7 @@ function kreataxRefreshBankReportMenu($db, $module, $apply = false)
 		foreach ($entities as $entity) {
 			$sql = 'SELECT * FROM ' . MAIN_DB_PREFIX . 'menu';
 			$sql .= " WHERE menu_handler = 'all' AND module = 'kreatax' AND entity IN (0, " . $entity . ')';
-			$sql .= " AND (leftmenu = 'kreataxbankreport' OR url = '" . $db->escape($definition['url']) . "') ORDER BY entity, rowid";
+			$sql .= " AND (leftmenu = '" . $db->escape($identity['leftmenu']) . "' OR url = '" . $db->escape($definition['url']) . "') ORDER BY entity, rowid";
 			$existing = $query($sql . ($apply ? ' FOR UPDATE' : ''));
 			if (!$apply && $entity !== 0 && $globalRegistrationPlanned) {
 				if ($existing) {
@@ -156,12 +167,12 @@ function kreataxRefreshBankReportMenu($db, $module, $apply = false)
 
 if (realpath(isset($_SERVER['SCRIPT_FILENAME']) ? $_SERVER['SCRIPT_FILENAME'] : '') === __FILE__) {
 	$arguments = array_slice($argv, 1);
-	if (array_diff($arguments, array('--apply', '--help')) || count(array_unique($arguments)) !== count($arguments)) {
-		fwrite(STDERR, "Usage: php refresh_bank_report_menu.php [--apply]\n");
+	if (array_diff($arguments, array('--apply', '--bank', '--help')) || count(array_unique($arguments)) !== count($arguments)) {
+		fwrite(STDERR, "Usage: php refresh_bank_report_menu.php [--bank] [--apply]\n");
 		exit(1);
 	}
 	if (in_array('--help', $arguments, true)) {
-		print "Preview: php refresh_bank_report_menu.php\nApply: php refresh_bank_report_menu.php --apply\n";
+		print "Billing preview: php refresh_bank_report_menu.php\nBilling apply: php refresh_bank_report_menu.php --apply\nBank preview: php refresh_bank_report_menu.php --bank\nBank apply: php refresh_bank_report_menu.php --bank --apply\n";
 		exit;
 	}
 	$documentRoot = getenv('KREATAX_DOLIBARR_ROOT') ?: dirname(__DIR__, 3);
@@ -174,7 +185,8 @@ if (realpath(isset($_SERVER['SCRIPT_FILENAME']) ? $_SERVER['SCRIPT_FILENAME'] : 
 	require_once dirname(__DIR__) . '/core/modules/modKreaTax.class.php';
 	try {
 		$apply = in_array('--apply', $arguments, true);
-		print json_encode(array('mode' => $apply ? 'apply' : 'preview', 'menus' => kreataxRefreshBankReportMenu($db, new modKreaTax($db), $apply)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+		$context = in_array('--bank', $arguments, true) ? 'bank' : 'billing';
+		print json_encode(array('mode' => $apply ? 'apply' : 'preview', 'menus' => kreataxRefreshBankReportMenu($db, new modKreaTax($db), $apply, $context)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
 	} catch (Throwable $e) {
 		fwrite(STDERR, $e->getMessage() . "\n");
 		exit(1);
