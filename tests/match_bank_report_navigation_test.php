@@ -9,6 +9,7 @@ define('DOL_URL_ROOT', '');
 define('MAIN_DB_PREFIX', 'navigation_test_');
 require_once DOL_DOCUMENT_ROOT . '/core/lib/functions.lib.php';
 require_once __DIR__ . '/../core/modules/modKreaTax.class.php';
+require_once __DIR__ . '/../lib/kreataxmatch.lib.php';
 
 class MatchBankNavigationUser
 {
@@ -16,6 +17,12 @@ class MatchBankNavigationUser
 	public $socid = 0;
 	public $rights = array('kreatax.match.read', 'banque.lire', 'fournisseur.facture.lire');
 	public function hasRight(...$path) { return in_array(implode('.', $path), $this->rights, true); }
+}
+
+class MatchBankNavigationLangs
+{
+	public function load($name) {}
+	public function trans($key) { return $key; }
 }
 
 $conf = (object) array(
@@ -80,6 +87,45 @@ $conf->modules['supplier_invoice'] = 1;
 checkMatchBankNavigation(verifCond($bank['enabled']) === true, 'The new supplier invoice module satisfies the module dependency');
 $conf->global->MAIN_USE_NEW_SUPPLIERMOD = '';
 $conf->modules['fournisseur'] = 1;
+
+$langs = new MatchBankNavigationLangs();
+$db = new class { public function query($sql) { throw new RuntimeException('Navigation must never query or change the database.'); } };
+$sharedHead = null;
+foreach (array('match.php' => 'dashboard', 'documents.php' => 'documents', 'download.php' => 'download', 'bankreconciliation.php' => 'bankreport') as $page => $tabId) {
+	$_SERVER['PHP_SELF'] = '/custom/kreatax/' . $page;
+	$head = kreataxmatchPrepareHead();
+	checkMatchBankNavigation(array_column($head, 2) === array('dashboard', 'documents', 'download', 'bankreport'), 'Authorized readers see the same four tabs from ' . $page);
+	checkMatchBankNavigation(count(array_filter($head, static function ($tab) { return $tab[2] === 'bankreport'; })) === 1, 'The bank report tab is not duplicated from ' . $page);
+	checkMatchBankNavigation($head[array_search($tabId, array_column($head, 2), true)][2] === $tabId, 'The shared header retains the caller selection identity for ' . $page);
+	checkMatchBankNavigation($sharedHead === null || $head === $sharedHead, 'Tab labels and routes do not vary with the current operational page');
+	$sharedHead = $head;
+}
+checkMatchBankNavigation($sharedHead[3][0] === '/custom/kreatax/bankreconciliation.php?mainmenu=billing&leftmenu=kreataxbankreport&action=view', 'The shared bank tab points to the distinct authorized report route');
+foreach (array('kreatax.match.read', 'banque.lire', 'fournisseur.facture.lire') as $right) {
+	$user->rights = array_values(array_diff((new MatchBankNavigationUser())->rights, array($right)));
+	checkMatchBankNavigation(array_column(kreataxmatchPrepareHead(), 2) === array('dashboard', 'documents', 'download'), 'The shared bank tab requires permission: ' . $right);
+}
+$user = new MatchBankNavigationUser();
+$user->socid = 4;
+checkMatchBankNavigation(count(kreataxmatchPrepareHead()) === 3, 'External users cannot receive the shared bank report tab');
+$user->socid = 0;
+$user->id = 0;
+checkMatchBankNavigation(count(kreataxmatchPrepareHead()) === 3, 'Anonymous contexts cannot receive the shared bank report tab');
+$user = null;
+checkMatchBankNavigation(count(kreataxmatchPrepareHead()) === 3, 'Missing user context retains only the existing fiscal navigation');
+$user = new MatchBankNavigationUser();
+$conf->global->KREATAXMATCH_ENABLED = 0;
+checkMatchBankNavigation(count(kreataxmatchPrepareHead()) === 3, 'The shared bank report tab respects the fiscal feature switch');
+$conf->global->KREATAXMATCH_ENABLED = 1;
+unset($conf->modules['bank']);
+checkMatchBankNavigation(count(kreataxmatchPrepareHead()) === 3, 'The shared bank report tab requires the native bank module');
+$conf->modules['bank'] = 1;
+$conf->global->MAIN_USE_NEW_SUPPLIERMOD = '1';
+checkMatchBankNavigation(count(kreataxmatchPrepareHead()) === 3, 'The shared tab uses the active supplier permission model');
+$user->rights = array('kreatax.match.read', 'banque.lire', 'supplier_invoice.lire');
+checkMatchBankNavigation(count(kreataxmatchPrepareHead()) === 4, 'The shared tab accepts the new supplier invoice permission without its legacy counterpart');
+$conf->global->MAIN_USE_NEW_SUPPLIERMOD = '';
+$user = new MatchBankNavigationUser();
 
 $source = file_get_contents(__DIR__ . '/../match.php');
 $wrapper = file_get_contents(__DIR__ . '/../bankreconciliation.php');

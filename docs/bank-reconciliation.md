@@ -1,7 +1,10 @@
 # Separate fiscal and bank reconciliation report
 
-The original `match.php` fiscal matching report retains its columns, title and
-three-tab navigation. The separate `bankreconciliation.php` page is available
+The original `match.php` fiscal matching report retains its columns and title.
+Since version 1.28.1, invoice matching, AT documents, data download and the bank
+report use the same four operational tabs, with the current page selected. The
+bank report tab respects its feature, module and internal read-permission checks.
+The separate `bankreconciliation.php` page is available
 from KreaTax's “Fiscal and bank reconciliation report” entry under Billing /
 Supplier invoices (pt_PT: “Relatório fiscal e bancário”). Since version 1.28.0
 it is a read-only work-queue report over the fiscal data:
@@ -126,6 +129,12 @@ Version 1.28.0 deploys `match.php`, `class/KreaTaxMatchService.class.php`,
 unchanged), after saving their existing copies outside the webroot. It needs no
 menu refresh, schema or data migration, cron change or new permission. Roll
 back the same file set together.
+
+Version 1.28.1 updates only `lib/kreataxmatch.lib.php`, `match.php` and
+`core/modules/modKreaTax.class.php`. Deploy them together after saving their
+existing copies outside the webroot; no module activation or menu refresh is
+required. Check the four tabs and correct selection on all four operational
+pages. Roll back those three files together.
 
 For the initial 1.27.x install, deploy `bankreconciliation.php` and
 `scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused

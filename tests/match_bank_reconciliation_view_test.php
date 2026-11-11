@@ -30,6 +30,8 @@ function dol_syslog(...$args) {}
 function print_barre_liste($title, ...$args) { print '<div>' . dol_escape_htmltag($title) . (isset($args[10]) ? $args[10] : '') . '</div><input name="limit" value="25"><input name="pageplusone" value="1">'; }
 function print_liste_field_titre($label, $file = '', $field = '', $begin = '', $param = '', $attributes = '', $sortfield = '', $sortorder = '', $prefix = '') { print '<th class="' . $prefix . '" ' . $attributes . '>' . $label . '</th>'; }
 function getDolGlobalString($name, $default = '') { return $default; }
+function getDolGlobalInt($name, $default = 0) { return $default; }
+function isModEnabled($module) { return true; }
 function accessforbidden(...$args) { throw new RuntimeException('Access denied'); }
 function dolGetButtonTitle($label, $help = '', $icon = '', $url = '', $id = '', $status = 1) { return '<a class="btnTitle' . ($status === 1 ? '' : ' refused') . '" href="' . dol_escape_htmltag($url) . '">' . dol_escape_htmltag($label) . '</a>'; }
 
@@ -87,7 +89,7 @@ class MatchBankViewService
 
 function renderMatchBankView($bankReport = true, $showAccounting = true, $fail = false, $pageNumber = 0, $locale = 'en_US', $canReadBank = true, array $bankFilters = array())
 {
-	global $langs;
+	global $langs, $user;
 	$conf = (object) array('currency' => 'EUR', 'liste_limit' => 25);
 	$db = new class { public function close() {} };
 	$langs = new MatchBankViewLangs($locale);
@@ -187,7 +189,8 @@ foreach (array(true, false) as $bank) {
 		foreach ($xpath->query('//input[@name="leftmenu"]') as $input) {
 			checkMatchBankView($input->getAttribute('value') === $expectedMenu, 'Inline actions retain the correct report menu context');
 		}
-		checkMatchBankView($xpath->query('//nav/a')->length === ($bank ? 4 : 3), 'The original fiscal report retains its three tabs');
+		checkMatchBankView($xpath->query('//nav/a')->length === 4, 'Authorized fiscal and bank report readers share all four operational tabs');
+		checkMatchBankView($xpath->query('//nav/a[contains(@href,"bankreconciliation.php")]')->length === 1, 'The shared header includes the bank report tab exactly once');
 		checkMatchBankView($xpath->query('//nav')->item(0)->getAttribute('data-selected') === ($bank ? 'bankreport' : 'dashboard'), 'Each report selects its own tab');
 		checkMatchBankView(strpos($html, '<title>' . $langs->trans($bank ? 'KreaTaxMatchBankReportTitle' : 'KreaTaxMatchDashboardTitle') . '</title>') !== false, 'Each report uses its own translated page title');
 		checkMatchBankView((strpos($xpath->query('//table[@id="kreatax-match-table"]')->item(0)->getAttribute('class'), 'krea-with-bank-reconciliation') !== false) === $bank, 'Only the separate report activates the bank table layout');
@@ -331,6 +334,7 @@ checkMatchBankView(strpos($portugueseHtml, 'Reconciliação bancária (EUR)') !=
 checkMatchBankView(strpos($portugueseHtml, '<title>' . $langs->trans('KreaTaxMatchBankReportTitle') . '</title>') !== false, 'Separate report title is translated in European Portuguese');
 list($fiscalOnlyHtml, $fiscalOnlyIds) = renderMatchBankView(false, true, false, 0, 'en_US', false);
 checkMatchBankView($fiscalOnlyIds === array() && matchBankViewXPath($fiscalOnlyHtml)->query('//th[contains(@class,"krea-bank-heading")]')->length === 0, 'Fiscal readers retain the original report without bank permissions');
+checkMatchBankView(matchBankViewXPath($fiscalOnlyHtml)->query('//nav/a')->length === 3, 'Fiscal-only readers retain their original three operational tabs');
 $bankDenied = false;
 try { renderMatchBankView(true, true, false, 0, 'en_US', false); } catch (RuntimeException $e) { $bankDenied = $e->getMessage() === 'Access denied'; }
 checkMatchBankView($bankDenied, 'Direct access to the separate bank report requires native bank read permission');

@@ -52,7 +52,7 @@ function kreataxmatchAdminPrepareHead()
  */
 function kreataxmatchPrepareHead()
 {
-	global $langs;
+	global $langs, $user;
 
 	$langs->load('kreataxmatch@kreatax');
 
@@ -72,6 +72,19 @@ function kreataxmatchPrepareHead()
 	$head[$h][0] = dol_buildpath('/custom/kreatax/download.php', 1).'?mainmenu=billing&leftmenu=kreataxmatch';
 	$head[$h][2] = 'download';
 	$head[$h][1] = $langs->trans('KreaTaxMatchDownloadTab');
+	$h++;
+
+	if (!empty($user->id) && empty($user->socid)
+		&& isModEnabled('kreatax') && getDolGlobalInt('KREATAXMATCH_ENABLED', 1)
+		&& isModEnabled('bank') && (isModEnabled('fournisseur') || isModEnabled('supplier_invoice'))
+		&& $user->hasRight('kreatax', 'match', 'read') && $user->hasRight('banque', 'lire')
+		&& (getDolGlobalString('MAIN_USE_NEW_SUPPLIERMOD')
+			? $user->hasRight('supplier_invoice', 'lire')
+			: $user->hasRight('fournisseur', 'facture', 'lire'))) {
+		$head[$h][0] = dol_buildpath('/custom/kreatax/bankreconciliation.php', 1).'?mainmenu=billing&leftmenu=kreataxbankreport&action=view';
+		$head[$h][1] = $langs->trans('KreaTaxMatchBankReportTitle');
+		$head[$h][2] = 'bankreport';
+	}
 
 	return $head;
 }

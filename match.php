@@ -1201,9 +1201,6 @@ print '<style>
 print load_fiche_titre($title, '', 'generic');
 
 $head = kreataxmatchPrepareHead();
-if ($isBankReconciliationReport) {
-	$head[] = array(dol_buildpath($reportPage, 1) . '?mainmenu=billing&leftmenu=' . $reportLeftmenu . '&action=view', $title, 'bankreport');
-}
 print dol_get_fiche_head($head, $isBankReconciliationReport ? 'bankreport' : 'dashboard', $title, 0, 'generic');
 
 if ($listReady) {

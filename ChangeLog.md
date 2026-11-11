@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.28.1] - 2026-11-11
+
+### Fixed
+- Show the fiscal and bank report tab consistently across invoice matching, AT documents, data download and the bank report, while retaining its existing read permissions and each page's selected tab.
+
 ## [1.28.0] - 2026-11-11
 
 ### Added

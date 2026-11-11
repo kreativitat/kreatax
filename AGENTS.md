@@ -339,6 +339,11 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- 2026-11-11: Version 1.28.1 shares all four operational tabs through
+  `kreataxmatchPrepareHead()`: invoice matching, AT documents, data download and
+  the fiscal and bank report. The bank tab requires the same feature, module,
+  internal-user and read-permission checks as its menu. Each page selects its
+  own tab; never append the bank tab only on the bank report page.
 - 2026-11-11: Version 1.28.0 turns `bankreconciliation.php` into a work-queue
   report. Summary cards, the progress line, views (Needs attention, Awaiting
   bank, Fully reconciled, All), bank status, bank account and sent-to-accountant
@@ -359,8 +364,8 @@ Respect existing naming and directory structure:
   settlements are never listed, bank line, account and statement appear only
   for accounts owned by the active company, and foreign payments expose only
   the owned allocation amount. No schema, cron, permission or menu change.
-- 2026-11-11: The original `match.php` report retains its fiscal columns and
-  original navigation. `bankreconciliation.php` is the separate fiscal and bank
+- 2026-11-11: The original `match.php` report retains its fiscal columns.
+  `bankreconciliation.php` is the separate fiscal and bank
   report, with its own KreaTax Billing menu entry. Its server-defined
   `KREATAX_BANK_RECONCILIATION_REPORT` flag selects the shared controller mode;
   request parameters must never enable the enhanced mode on the original page.
