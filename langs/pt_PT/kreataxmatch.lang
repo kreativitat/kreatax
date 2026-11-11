@@ -73,6 +73,22 @@ KreaTaxMatchFilterVatPlaceholder=NIF
 KreaTaxMatchFilterRefPlaceholder=Ref. fornecedor
 KreaTaxMatchFilterNotePlaceholder=Nota/Resumo
 
+# Read-only native bank reconciliation of recorded supplier payments
+KreaTaxMatchBankStatus=Reconciliação bancária
+KreaTaxMatchBankReconciledAmount=Pagamentos reconciliados
+KreaTaxMatchBankPendingAmount=Pagamentos por reconciliar
+KreaTaxMatchBankAccount=Conta bancária
+KreaTaxMatchBankDate=Data bancária
+KreaTaxMatchBankStatement=Extrato bancário
+KreaTaxMatchBankNoPayment=Sem pagamentos registados
+KreaTaxMatchBankNonbank=Liquidação sem movimento bancário
+KreaTaxMatchBankPending=Por reconciliar
+KreaTaxMatchBankPartial=Parcialmente reconciliado
+KreaTaxMatchBankReconciled=Pagamentos registados reconciliados
+KreaTaxMatchBankUnavailable=Indisponível
+KreaTaxMatchBankScopeHelp=Reconciliação bancária apenas dos pagamentos de fornecedor registados. Valores na moeda da empresa, excluindo liquidações de retenção sem movimento bancário. Não corresponde ao saldo da fatura por pagar. A data bancária é a data da operação, não a data da reconciliação.
+KreaTaxMatchBankReconciliationUnavailable=Não foi possível carregar os dados de reconciliação bancária. Atualize o relatório para tentar novamente.
+
 # Documents tab (AT stored documents)
 KreaTaxMatchDocumentsTitle=Documentos AT KreaTaxMatch
 KreaTaxMatchAtDocumentId=ID Doc. AT

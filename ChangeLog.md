@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.27.0] - 2026-11-11
+
+### Added
+- Added read-only bank reconciliation status, reconciled and pending recorded-payment amounts, accounts, operation dates and statement references to the fiscal matching report, restricted to authorized current-company records.
+
 ## [1.26.19] - 2026-08-23
 
 ### Fixed

@@ -101,3 +101,51 @@ function kreataxmatchIsTokenValid($token = null)
 
 	return false;
 }
+
+/**
+ * Render read-only bank evidence for one invoice, without loading any records.
+ *
+ * @param array<string,mixed>|null $projection Null when no supplier invoice is matched
+ * @return string Six table cells
+ */
+function kreataxmatchBankReconciliationCells($projection)
+{
+	global $langs;
+
+	if ($projection === null) {
+		return str_repeat('<td class="krea-bank-cell opacitymedium">-</td>', 6);
+	}
+	$statuses = array(
+		'no_payment' => array('KreaTaxMatchBankNoPayment', 'badge-secondary'),
+		'nonbank' => array('KreaTaxMatchBankNonbank', 'badge-secondary'),
+		'pending' => array('KreaTaxMatchBankPending', 'badge-warning'),
+		'partial' => array('KreaTaxMatchBankPartial', 'badge-info'),
+		'reconciled' => array('KreaTaxMatchBankReconciled', 'badge-success'),
+		'unavailable' => array('KreaTaxMatchBankUnavailable', 'badge-secondary'),
+	);
+	$status = isset($projection['status'], $statuses[$projection['status']]) ? $projection['status'] : 'unavailable';
+	$state = $statuses[$status];
+	$html = '<td class="krea-bank-cell"><span class="badge ' . $state[1] . '" title="'
+		. dol_escape_htmltag($langs->trans('KreaTaxMatchBankScopeHelp')) . '">'
+		. dol_escape_htmltag($langs->trans($state[0])) . '</span></td>';
+	foreach (array('reconciled_amount', 'pending_amount') as $key) {
+		$amount = isset($projection[$key]) && is_numeric($projection[$key]) && $status !== 'unavailable'
+			? price($projection[$key], 0, $langs, 1, 2, 2) : '-';
+		$html .= '<td class="right amount krea-bank-cell">' . $amount . '</td>';
+	}
+	$accounts = array();
+	foreach (isset($projection['accounts']) ? $projection['accounts'] : array() as $account) {
+		$accounts[] = '<a target="_blank" rel="noopener noreferrer" href="' . DOL_URL_ROOT
+			. '/compta/bank/bankentries_list.php?id=' . ((int) $account['id']) . '">'
+			. dol_escape_htmltag($account['ref']) . '</a>';
+	}
+	$html .= '<td class="krea-bank-cell">' . ($accounts ? implode('<br>', $accounts) : '-') . '</td>';
+	foreach (array('operation_dates', 'statements') as $key) {
+		$values = array();
+		foreach (isset($projection[$key]) ? $projection[$key] : array() as $value) {
+			$values[] = dol_escape_htmltag($value);
+		}
+		$html .= '<td class="krea-bank-cell">' . ($values ? implode('<br>', $values) : '-') . '</td>';
+	}
+	return $html;
+}

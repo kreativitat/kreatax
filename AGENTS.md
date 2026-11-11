@@ -339,6 +339,14 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- 2026-11-11: `match.php` loads native bank reconciliation evidence only for the
+  visible page through `KreaTaxMatchService::fetchSupplierInvoiceBankReconciliation()`.
+  Require internal KreaTax, native supplier invoice and bank readers; scope
+  invoices, payments and accounts directly to the active company. Amounts use
+  signed per-invoice allocations in company currency, never whole bank movements
+  or invoice unpaid balances. Bank dates are operation dates; native Dolibarr
+  has no reconciliation timestamp. No KreaBank runtime dependency or writes.
+  See [bank reporting and UI reference](docs/bank-reconciliation.md).
 - 2026-08-23: The supplier-invoice withholding route remains module-owned at
   `/custom/kreatax/card.php`, but it must rebuild the native supplier invoice
   head with `facturefourn_prepare_head()`, select tab code `kreatax`, render the

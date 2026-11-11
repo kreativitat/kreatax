@@ -45,7 +45,7 @@ function assertActivationCron($condition, $message)
 }
 
 $module = new modKreaTax($db);
-assertActivationCron($module->version === '1.26.19', 'descriptor version must be 1.26.19');
+assertActivationCron($module->version === '1.27.0', 'descriptor version must be 1.27.0');
 assertActivationCron(count($module->cronjobs) === 1, 'descriptor must declare exactly one cron job');
 
 $cronJob = $module->cronjobs[0];

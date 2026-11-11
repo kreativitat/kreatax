@@ -331,6 +331,131 @@ class KreaTaxMatchService
 	}
 
 	/**
+	 * Read native payment reconciliation for a bounded set of displayed invoices.
+	 * Amounts are signed invoice allocations in company currency, not payment or
+	 * bank totals. Pending amounts concern recorded payments only; they are not
+	 * the remaining invoice balance after credits, deposits or withholding.
+	 *
+	 * @param array<int,int> $invoiceRowIds Displayed supplier invoice identifiers
+	 * @return array<int,array<string,mixed>> Reconciliation indexed by invoice id
+	 * @throws RuntimeException
+	 */
+	public function fetchSupplierInvoiceBankReconciliation(array $invoiceRowIds)
+	{
+		global $user;
+
+		if (!is_object($user) || empty($user->id) || !empty($user->socid)) {
+			throw new RuntimeException('Bank reconciliation read access denied.');
+		}
+		$canReadSupplierInvoices = getDolGlobalString('MAIN_USE_NEW_SUPPLIERMOD')
+			? $user->hasRight('supplier_invoice', 'lire')
+			: $user->hasRight('fournisseur', 'facture', 'lire');
+		if (!$user->hasRight('kreatax', 'match', 'read')
+			|| !$canReadSupplierInvoices || !$user->hasRight('banque', 'lire')) {
+			throw new RuntimeException('Bank reconciliation read access denied.');
+		}
+		$entity = $this->currentEntity();
+		if ($entity <= 0) {
+			throw new RuntimeException('An active company is required for bank reconciliation.');
+		}
+		$invoiceRowIds = array_values(array_unique(array_filter(array_map('intval', $invoiceRowIds), static function ($id) {
+			return $id > 0;
+		})));
+		if (empty($invoiceRowIds)) {
+			return array();
+		}
+
+		$configuredRetentionCode = strtoupper(trim(getDolGlobalString('KREATAX_RETENTION_PAYMENT_MODE_CODE', 'KREATAX_RETENTION')));
+		$retentionMode = "UPPER(COALESCE(c.code, '')) = 'KREATAX_RETENTION'";
+		if ($configuredRetentionCode !== '' && $configuredRetentionCode !== 'KREATAX_RETENTION') {
+			$retentionMode .= " OR (UPPER(COALESCE(c.code, '')) = '" . $this->db->escape($configuredRetentionCode) . "' AND COALESCE(c.active, 1) = 0)";
+		}
+		// A configured marker must never hide a real bank movement or an active
+		// payment mode accidentally configured as the retention code.
+		$nonbank = '(p.rowid IS NOT NULL AND COALESCE(p.fk_bank, 0) <= 0 AND (' . $retentionMode . '))';
+		$ordinary = '(a.rowid IS NOT NULL AND NOT ' . $nonbank . ')';
+		$reconciled = '(' . $ordinary . ' AND p.rowid IS NOT NULL AND ba.rowid IS NOT NULL AND COALESCE(b.rappro, 0) = 1)';
+		$joins = ' LEFT JOIN ' . MAIN_DB_PREFIX . 'paiementfourn_facturefourn AS a ON a.fk_facturefourn = f.rowid';
+		$joins .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'paiementfourn AS p ON p.rowid = a.fk_paiementfourn AND p.entity = f.entity';
+		// Dictionary visibility follows the native payment-mode selector; financial
+		// records and bank accounts remain directly owned by the active company.
+		$joins .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'c_paiement AS c ON c.id = p.fk_paiement';
+		$joins .= ' AND c.entity IN (' . $this->entityList('c_paiement') . ')';
+		$joins .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'bank AS b ON b.rowid = p.fk_bank';
+		$joins .= ' AND EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . 'bank_account AS owner';
+		$joins .= ' WHERE owner.rowid = b.fk_account AND owner.entity = ' . $entity . ')';
+		$joins .= ' LEFT JOIN ' . MAIN_DB_PREFIX . 'bank_account AS ba ON ba.rowid = b.fk_account AND ba.entity = ' . $entity;
+
+		$result = array();
+		foreach (array_chunk($invoiceRowIds, 500) as $chunk) {
+			$scope = ' WHERE f.entity = ' . $entity . ' AND f.rowid IN (' . implode(',', $chunk) . ')';
+			$totals = 'SELECT f.rowid AS invoice_id,';
+			$totals .= ' SUM(CASE WHEN ' . $ordinary . ' THEN 1 ELSE 0 END) AS ordinary_count,';
+			$totals .= ' SUM(CASE WHEN ' . $nonbank . ' THEN 1 ELSE 0 END) AS nonbank_count,';
+			$totals .= ' SUM(CASE WHEN ' . $reconciled . ' THEN 1 ELSE 0 END) AS reconciled_count,';
+			$totals .= ' SUM(CASE WHEN ' . $reconciled . ' THEN CAST(a.amount AS DECIMAL(24,8)) ELSE CAST(0 AS DECIMAL(24,8)) END) AS reconciled_amount,';
+			$totals .= ' SUM(CASE WHEN ' . $ordinary . ' AND NOT ' . $reconciled . ' THEN CAST(a.amount AS DECIMAL(24,8)) ELSE CAST(0 AS DECIMAL(24,8)) END) AS pending_amount';
+			$totals .= ' FROM ' . MAIN_DB_PREFIX . 'facture_fourn AS f' . $joins . $scope . ' GROUP BY f.rowid';
+
+			$sql = 'SELECT f.rowid AS invoice_id, totals.ordinary_count, totals.nonbank_count, totals.reconciled_count,';
+			$sql .= ' totals.reconciled_amount, totals.pending_amount,';
+			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN ba.rowid ELSE NULL END AS account_id,';
+			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN ba.ref ELSE NULL END AS account_ref,';
+			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN b.dateo ELSE NULL END AS operation_date,';
+			$sql .= ' CASE WHEN NOT ' . $nonbank . ' THEN b.num_releve ELSE NULL END AS statement_ref';
+			$sql .= ' FROM ' . MAIN_DB_PREFIX . 'facture_fourn AS f';
+			$sql .= ' INNER JOIN (' . $totals . ') AS totals ON totals.invoice_id = f.rowid';
+			$sql .= $joins . $scope . ' ORDER BY f.rowid, ba.ref, ba.rowid, b.dateo, b.num_releve, a.rowid';
+			$resql = $this->db->query($sql);
+			if (!$resql) {
+				throw new RuntimeException('Unable to read bank reconciliation: ' . $this->db->lasterror());
+			}
+			while ($obj = $this->db->fetch_object($resql)) {
+				$invoiceId = (int) $obj->invoice_id;
+				if (!isset($result[$invoiceId])) {
+					$ordinaryCount = (int) $obj->ordinary_count;
+					$reconciledCount = (int) $obj->reconciled_count;
+					$status = $ordinaryCount === 0 ? ((int) $obj->nonbank_count > 0 ? 'nonbank' : 'no_payment') : 'pending';
+					if ($ordinaryCount > 0 && $reconciledCount > 0) {
+						$status = $reconciledCount === $ordinaryCount ? 'reconciled' : 'partial';
+					}
+					$result[$invoiceId] = array(
+						'status' => $status,
+						'reconciled_amount' => (string) $obj->reconciled_amount,
+						'pending_amount' => (string) $obj->pending_amount,
+						'accounts' => array(),
+						'operation_dates' => array(),
+						'statements' => array(),
+					);
+				}
+				if (!empty($obj->account_id)) {
+					$accountId = (int) $obj->account_id;
+					$result[$invoiceId]['accounts'][$accountId] = array('id' => $accountId, 'ref' => (string) $obj->account_ref);
+					$date = $this->formatDateOnly($obj->operation_date);
+					if ($date !== '') {
+						$result[$invoiceId]['operation_dates'][$date] = $date;
+					}
+					$statement = trim((string) $obj->statement_ref);
+					if ($statement !== '') {
+						$result[$invoiceId]['statements'][$statement] = $statement;
+					}
+				}
+			}
+			$this->db->free($resql);
+		}
+		foreach ($result as &$invoice) {
+			$invoice['accounts'] = array_values($invoice['accounts']);
+			$invoice['operation_dates'] = array_values($invoice['operation_dates']);
+			sort($invoice['operation_dates'], SORT_STRING);
+			$invoice['statements'] = array_values($invoice['statements']);
+			sort($invoice['statements'], SORT_STRING);
+		}
+		unset($invoice);
+
+		return $result;
+	}
+
+	/**
 	 * @param string $dateFrom
 	 * @param string $dateTo
 	 * @return array<int,array<string,mixed>>

@@ -73,6 +73,22 @@ KreaTaxMatchFilterVatPlaceholder=NIF
 KreaTaxMatchFilterRefPlaceholder=Supplier Ref.
 KreaTaxMatchFilterNotePlaceholder=Note/Summary
 
+# Read-only native bank reconciliation of recorded supplier payments
+KreaTaxMatchBankStatus=Bank reconciliation
+KreaTaxMatchBankReconciledAmount=Reconciled payments
+KreaTaxMatchBankPendingAmount=Payments to reconcile
+KreaTaxMatchBankAccount=Bank account
+KreaTaxMatchBankDate=Bank date
+KreaTaxMatchBankStatement=Bank statement
+KreaTaxMatchBankNoPayment=No recorded payments
+KreaTaxMatchBankNonbank=Nonbank settlement
+KreaTaxMatchBankPending=Pending reconciliation
+KreaTaxMatchBankPartial=Partially reconciled
+KreaTaxMatchBankReconciled=Recorded payments reconciled
+KreaTaxMatchBankUnavailable=Unavailable
+KreaTaxMatchBankScopeHelp=Bank reconciliation of recorded supplier payments only. Amounts are in company currency and exclude nonbank withholding settlements. This is not the invoice's unpaid balance. Bank date is the operation date, not the reconciliation timestamp.
+KreaTaxMatchBankReconciliationUnavailable=Bank reconciliation details could not be loaded. Refresh the report to try again.
+
 # Documents tab (AT stored documents)
 KreaTaxMatchDocumentsTitle=KreaTaxMatch AT Documents
 KreaTaxMatchAtDocumentId=AT Document ID
