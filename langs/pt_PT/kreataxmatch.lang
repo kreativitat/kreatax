@@ -74,6 +74,7 @@ KreaTaxMatchFilterRefPlaceholder=Ref. fornecedor
 KreaTaxMatchFilterNotePlaceholder=Nota/Resumo
 
 # Read-only native bank reconciliation of recorded supplier payments
+KreaTaxMatchBankReportTitle=Relatório fiscal e bancário
 KreaTaxMatchBankStatus=Reconciliação bancária
 KreaTaxMatchBankReconciledAmount=Pagamentos reconciliados
 KreaTaxMatchBankPendingAmount=Pagamentos por reconciliar

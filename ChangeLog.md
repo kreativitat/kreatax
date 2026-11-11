@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.27.1] - 2026-11-11
+
+### Fixed
+- Restored the original fiscal matching report and moved bank reconciliation columns to a separate fiscal and bank report with its own KreaTax menu entry.
+
 ## [1.27.0] - 2026-11-11
 
 ### Added

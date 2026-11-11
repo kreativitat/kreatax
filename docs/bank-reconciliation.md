@@ -1,9 +1,19 @@
-# Bank reconciliation in the fiscal matching report
+# Separate fiscal and bank reconciliation report
 
-The fiscal matching report retains its AT-to-invoice status and adds six
-read-only columns for matched supplier invoices: bank reconciliation status,
+The original `match.php` fiscal matching report retains its columns, title and
+three-tab navigation. The separate `bankreconciliation.php` page is available
+from KreaTax's “Fiscal and bank reconciliation report” entry under Billing /
+Supplier invoices (pt_PT: “Relatório fiscal e bancário”). It adds six read-only
+columns to the fiscal report for matched supplier invoices: bank reconciliation status,
 reconciled recorded payments, recorded payments awaiting reconciliation, bank
 accounts, bank operation dates and statement references.
+
+Both entry points share the existing fiscal controller, matcher and action
+handlers. Only the separate server entry point defines
+`KREATAX_BANK_RECONCILIATION_REPORT`; no GET/POST parameter can enable bank
+columns on `match.php`. The separate report requires bank and supplier read
+permissions before any action. Its filters, paging, sorting and authorized
+inline fiscal updates retain the separate route on every redirect.
 
 These columns require an internal user with KreaTaxMatch read, native supplier
 invoice read and native bank read permissions. The service checks those rights
@@ -70,16 +80,37 @@ The local PHP CLI needs `mysqli` and `bcmath`. Set `KREATAX_DOLIBARR_ROOT` when
 the native source is not two levels above the module root. Never reuse an
 installation database or change the fixed fixture endpoint.
 
-Deploy `match.php`, `class/KreaTaxMatchService.class.php`,
+Deploy `bankreconciliation.php`, `match.php`, `class/KreaTaxMatchService.class.php`,
 `lib/kreataxmatch.lib.php`, both `langs/*/kreataxmatch.lang` files and
-`core/modules/modKreaTax.class.php` together after saving their existing copies
-outside the webroot. No schema or data migration, module reactivation, cron
-change or KreaBank deployment is needed. Roll back the same file set together.
+`core/modules/modKreaTax.class.php`, plus `scripts/refresh_bank_report_menu.php`,
+together after saving their existing copies
+outside the webroot. Register the new descriptor menu through the focused
+menu-only refresh helper; never disable/reactivate the module or run activation
+upgrades for this report. No schema or financial data migration, cron change or
+KreaBank deployment is needed. Roll back the same file set together.
+Run the preview, inspect its scope, apply once, then verify every registration
+is unchanged on a second preview:
+
+```sh
+php custom/kreatax/scripts/refresh_bank_report_menu.php
+php custom/kreatax/scripts/refresh_bank_report_menu.php --apply
+php custom/kreatax/scripts/refresh_bank_report_menu.php
+```
+
+The CLI-only helper registers just the new descriptor menu in companies with
+an existing KreaTax fiscal menu. It uses native `Menubase::create()` under an
+advisory lock and transaction, preserves old menus, and rejects conflicting
+new entries. It never runs module activation, permissions, schema or cron setup.
 Verify report rendering, pagination and the new columns with GET requests;
 never reconcile or create a live financial record to test this report.
 
-Version 1.27.0 was checked on PHP 8.4 locally and PHP 8.1.34 in production.
-The disposable MariaDB suite passes 65 checks; the synthetic report view passes
-42 checks, including both accounting-column settings and lookup failure.
+Version 1.27.0's payment projection was checked on PHP 8.4 locally and PHP 8.1.34 in production.
+The disposable MariaDB suite passes 65 checks; version 1.27.1's synthetic
+report view passes 116 checks, including separate routes, both accounting-column
+settings, English/Portuguese labels and lookup failure.
+`php tests/match_bank_report_navigation_test.php` passes 46 no-bootstrap native
+menu and route checks. `php tests/match_bank_report_menu_test.php` passes 43
+checks against native `Menubase` and a dedicated disposable menu fixture,
+including idempotence, rollback, original-menu preservation and global scope.
 The installed Portuguese report was checked in Chrome at desktop and narrow
 sizes, including pagination, complete headings and contained horizontal scroll.

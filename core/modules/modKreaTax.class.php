@@ -62,7 +62,7 @@ class modKreaTax extends DolibarrModules
 		$this->descriptionlong = 'KreaTaxDescriptionLong';
 		$this->editor_name = 'Kreativität Works';
 		$this->editor_url = 'https://kreativitat.com';
-		$this->version = '1.27.0';
+		$this->version = '1.27.1';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'kreatax@kreatax';
 
@@ -248,6 +248,20 @@ class modKreaTax extends DolibarrModules
 			'perms' => '$user->hasRight("kreatax", "match", "read")',
 			'target' => '',
 			'user' => 2,
+		);
+		$this->menu[$r++] = array(
+			'fk_menu' => 'fk_mainmenu=billing,fk_leftmenu=suppliers_bills',
+			'type' => 'left',
+			'titre' => 'KreaTaxMatchBankReportTitle',
+			'mainmenu' => 'billing',
+			'leftmenu' => 'kreataxbankreport',
+			'url' => '/custom/kreatax/bankreconciliation.php?mainmenu=billing&leftmenu=kreataxbankreport&action=view',
+			'langs' => 'kreataxmatch@kreatax',
+			'position' => 1996,
+			'enabled' => 'isModEnabled("kreatax") && getDolGlobalInt("KREATAXMATCH_ENABLED", 1) && isModEnabled("bank") && (isModEnabled("fournisseur") || isModEnabled("supplier_invoice"))',
+			'perms' => '$user->id > 0 && $user->socid == 0 && $user->hasRight("kreatax", "match", "read") && $user->hasRight("banque", "lire") && (getDolGlobalString("MAIN_USE_NEW_SUPPLIERMOD") ? $user->hasRight("supplier_invoice", "lire") : $user->hasRight("fournisseur", "facture", "lire"))',
+			'target' => '',
+			'user' => 0,
 		);
 	}
 

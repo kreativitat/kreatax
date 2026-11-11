@@ -1,0 +1,122 @@
+<?php
+/* Copyright (C) 2026 Kreativität Works <mail@kreativitat.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/** Native menu evaluation and report routes; no application or DB bootstrap. */
+define('DOL_DOCUMENT_ROOT', getenv('KREATAX_DOLIBARR_ROOT') ?: dirname(__DIR__, 3));
+define('DOL_URL_ROOT', '');
+define('MAIN_DB_PREFIX', 'navigation_test_');
+require_once DOL_DOCUMENT_ROOT . '/core/lib/functions.lib.php';
+require_once __DIR__ . '/../core/modules/modKreaTax.class.php';
+
+class MatchBankNavigationUser
+{
+	public $id = 31;
+	public $socid = 0;
+	public $rights = array('kreatax.match.read', 'banque.lire', 'fournisseur.facture.lire');
+	public function hasRight(...$path) { return in_array(implode('.', $path), $this->rights, true); }
+}
+
+$conf = (object) array(
+	'entity' => 7, 'global' => new stdClass(), 'tzuserinputkey' => 'gmt', 'liste_limit' => 25,
+	'modules' => array('kreatax' => 1, 'bank' => 1, 'fournisseur' => 1),
+	'file' => (object) array('dol_document_root' => array('main' => DOL_DOCUMENT_ROOT)),
+);
+$user = new MatchBankNavigationUser();
+$module = new modKreaTax(null);
+$checks = 0;
+function checkMatchBankNavigation($condition, $message)
+{
+	global $checks;
+	$checks++;
+	if (!$condition) { throw new RuntimeException($message); }
+}
+
+$originalMenus = array_values(array_filter($module->menu, static function ($menu) { return $menu['leftmenu'] === 'kreataxmatch'; }));
+$bankMenus = array_values(array_filter($module->menu, static function ($menu) { return $menu['leftmenu'] === 'kreataxbankreport'; }));
+checkMatchBankNavigation(count($originalMenus) === 1 && count($bankMenus) === 1, 'Original and separate bank reports each require exactly one menu entry');
+$original = $originalMenus[0];
+$bank = $bankMenus[0];
+checkMatchBankNavigation($original['url'] === '/custom/kreatax/match.php?mainmenu=billing&leftmenu=kreataxmatch&action=view', 'The existing fiscal report menu must retain its original route');
+checkMatchBankNavigation($bank['url'] === '/custom/kreatax/bankreconciliation.php?mainmenu=billing&leftmenu=kreataxbankreport&action=view', 'The new report requires its own fixed menu route');
+checkMatchBankNavigation($bank['titre'] === 'KreaTaxMatchBankReportTitle' && $bank['mainmenu'] === 'billing' && $bank['position'] === 1996, 'The separate report belongs beside fiscal matching in Billing');
+checkMatchBankNavigation($bank['user'] === 0, 'The bank report menu is internal-only');
+checkMatchBankNavigation(verifCond($bank['perms']) === true, 'Native evaluator accepts all required bank report read permissions');
+foreach (array('kreatax.match.read', 'banque.lire', 'fournisseur.facture.lire') as $right) {
+	$user->rights = array_values(array_diff((new MatchBankNavigationUser())->rights, array($right)));
+	checkMatchBankNavigation(verifCond($bank['perms']) === false, 'Native menu evaluator denies missing permission: ' . $right);
+}
+$user = new MatchBankNavigationUser();
+$user->rights = array('kreatax.match.read');
+checkMatchBankNavigation(verifCond($original['perms']) === true && verifCond($bank['perms']) === false, 'Fiscal readers retain the existing report without gaining bank access');
+$user = new MatchBankNavigationUser();
+$user->socid = 4;
+checkMatchBankNavigation(verifCond($bank['perms']) === false, 'External users cannot see the bank report menu');
+$user->socid = 0;
+$user->id = 0;
+checkMatchBankNavigation(verifCond($bank['perms']) === false, 'Anonymous context cannot see the bank report menu');
+$user = new MatchBankNavigationUser();
+$conf->global->MAIN_USE_NEW_SUPPLIERMOD = '1';
+checkMatchBankNavigation(verifCond($bank['perms']) === false, 'The new supplier module requires its own invoice read right');
+$user->rights[] = 'supplier_invoice.lire';
+checkMatchBankNavigation(verifCond($bank['perms']) === true, 'The new native supplier invoice read permission is accepted');
+$user->rights = array_values(array_diff($user->rights, array('fournisseur.facture.lire')));
+checkMatchBankNavigation(verifCond($bank['perms']) === true, 'The new supplier permission does not require the retired permission as well');
+$conf->global->MAIN_USE_NEW_SUPPLIERMOD = '';
+$user = new MatchBankNavigationUser();
+
+checkMatchBankNavigation(verifCond($bank['enabled']) === true, 'The report menu is enabled with its native module dependencies');
+$conf->global->KREATAXMATCH_ENABLED = 0;
+checkMatchBankNavigation(verifCond($bank['enabled']) === false, 'The bank report menu respects the existing fiscal feature switch');
+$conf->global->KREATAXMATCH_ENABLED = 1;
+unset($conf->modules['bank']);
+checkMatchBankNavigation(verifCond($bank['enabled']) === false, 'The bank report menu requires the native bank module');
+$conf->modules['bank'] = 1;
+unset($conf->modules['fournisseur']);
+checkMatchBankNavigation(verifCond($bank['enabled']) === false, 'The bank report menu requires supplier invoices');
+$conf->global->MAIN_USE_NEW_SUPPLIERMOD = '1';
+$conf->modules['supplier_invoice'] = 1;
+checkMatchBankNavigation(verifCond($bank['enabled']) === true, 'The new supplier invoice module satisfies the module dependency');
+$conf->global->MAIN_USE_NEW_SUPPLIERMOD = '';
+$conf->modules['fournisseur'] = 1;
+
+$source = file_get_contents(__DIR__ . '/../match.php');
+$wrapper = file_get_contents(__DIR__ . '/../bankreconciliation.php');
+checkMatchBankNavigation(preg_match('/define\(\s*\x27KREATAX_BANK_RECONCILIATION_REPORT\x27\s*,\s*true\s*\)/', $wrapper) === 1, 'Only the new report entry point defines the bank report mode');
+checkMatchBankNavigation(preg_match('/require(?:_once)?\s+__DIR__\s*\.\s*\x27\/match\.php\x27/', $wrapper) === 1, 'The report entry point reuses the maintained fiscal controller');
+checkMatchBankNavigation(preg_match('/\$isBankReconciliationReport\s*=\s*defined\(\x27KREATAX_BANK_RECONCILIATION_REPORT\x27\)\s*&&\s*KREATAX_BANK_RECONCILIATION_REPORT\s*===\s*true\s*;/', $source) === 1, 'Request parameters cannot turn the existing fiscal report into the bank report');
+
+$routeStart = strpos($source, '$isBankReconciliationReport =');
+$routeEnd = strpos($source, '// Request parameters', $routeStart);
+$redirectStart = strpos($source, '$buildRedirectUrl = static function');
+$redirectEnd = strpos($source, '$respondJson = static function', $redirectStart);
+checkMatchBankNavigation($routeStart !== false && $routeEnd !== false && $redirectStart !== false && $redirectEnd !== false, 'The shared controller must expose its bounded route and redirect definitions');
+$routeSource = substr($source, $routeStart, $routeEnd - $routeStart);
+$redirectSource = substr($source, $redirectStart, $redirectEnd - $redirectStart);
+
+// Evaluate the actual route initializer before and after the wrapper's constant.
+// A hostile query value is present in both cases and must never choose the route.
+$_GET = array('KREATAX_BANK_RECONCILIATION_REPORT' => 'true', 'reportPage' => 'https://invalid.example/report.php');
+foreach (array(false, true) as $bankReport) {
+	if ($bankReport) { define('KREATAX_BANK_RECONCILIATION_REPORT', true); }
+	eval($routeSource);
+	$expectedPath = '/custom/kreatax/' . ($bankReport ? 'bankreconciliation.php' : 'match.php');
+	$expectedMenu = $bankReport ? 'kreataxbankreport' : 'kreataxmatch';
+	checkMatchBankNavigation($isBankReconciliationReport === $bankReport && $reportPage === $expectedPath && $reportLeftmenu === $expectedMenu, 'Only the explicit entry point selects the allowlisted report route');
+	$mainmenu = 'billing'; $leftmenu = $reportLeftmenu; $dateStart = '2026-11-01'; $dateEnd = '2026-11-11';
+	$limit = 50; $sortfield = 'at_date'; $sortorder = 'ASC'; $searchStatus = 'matched';
+	$searchSupplier = 'Synthetic & supplier'; $searchVat = '123456789'; $searchRef = 'REF / 1';
+	$searchAmount = '12.34'; $searchDolRef = 'SYN-11'; $searchNote = 'Reviewed <note>';
+	eval($redirectSource);
+	$url = $buildRedirectUrl(3);
+	parse_str(parse_url($url, PHP_URL_QUERY), $parameters);
+	checkMatchBankNavigation(parse_url($url, PHP_URL_PATH) === $expectedPath && !parse_url($url, PHP_URL_HOST), 'Inline POST completion remains on the originating allowlisted report');
+	checkMatchBankNavigation($parameters['leftmenu'] === $expectedMenu && $parameters['action'] === 'view' && $parameters['page'] === '3', 'POST redirects preserve report menu context and current page');
+	checkMatchBankNavigation($parameters['date_start'] === $dateStart && $parameters['date_end'] === $dateEnd && $parameters['limit'] === '50' && $parameters['sortfield'] === $sortfield && $parameters['sortorder'] === $sortorder, 'POST redirects preserve report date, size and sorting');
+	foreach (array('status' => $searchStatus, 'supplier' => $searchSupplier, 'vat' => $searchVat, 'ref' => $searchRef, 'amount' => $searchAmount, 'dol_ref' => $searchDolRef, 'note' => $searchNote) as $name => $value) {
+		checkMatchBankNavigation($parameters['search_' . $name] === $value, 'POST redirects preserve encoded filter: ' . $name);
+	}
+}
+
+print 'PASS: ' . $checks . " native report menu permissions and route checks.\n";

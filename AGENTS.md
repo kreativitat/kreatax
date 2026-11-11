@@ -339,7 +339,12 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
-- 2026-11-11: `match.php` loads native bank reconciliation evidence only for the
+- 2026-11-11: The original `match.php` report retains its fiscal columns and
+  original navigation. `bankreconciliation.php` is the separate fiscal and bank
+  report, with its own KreaTax Billing menu entry. Its server-defined
+  `KREATAX_BANK_RECONCILIATION_REPORT` flag selects the shared controller mode;
+  request parameters must never enable the enhanced mode on the original page.
+  The separate report loads native bank reconciliation evidence only for the
   visible page through `KreaTaxMatchService::fetchSupplierInvoiceBankReconciliation()`.
   Require internal KreaTax, native supplier invoice and bank readers; scope
   invoices, payments and accounts directly to the active company. Amounts use

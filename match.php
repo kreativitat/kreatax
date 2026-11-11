@@ -76,12 +76,20 @@ if (!$user->hasRight('kreatax', 'match', 'read')) {
 	accessforbidden();
 }
 
+$isBankReconciliationReport = defined('KREATAX_BANK_RECONCILIATION_REPORT') && KREATAX_BANK_RECONCILIATION_REPORT === true;
+$reportPage = $isBankReconciliationReport ? '/custom/kreatax/bankreconciliation.php' : '/custom/kreatax/match.php';
+$reportLeftmenu = $isBankReconciliationReport ? 'kreataxbankreport' : 'kreataxmatch';
+$reportTitleKey = $isBankReconciliationReport ? 'KreaTaxMatchBankReportTitle' : 'KreaTaxMatchDashboardTitle';
+
 // ---------------------------------------------------------------------------
 // Request parameters
 // ---------------------------------------------------------------------------
 $action   = GETPOST('action',   'aZ09');
 $mainmenu = GETPOST('mainmenu', 'aZ09');
 $leftmenu = GETPOST('leftmenu', 'aZ09');
+if ($isBankReconciliationReport) {
+	$leftmenu = $reportLeftmenu;
+}
 
 // Date range — fundamental navigation parameter, not a text-search filter
 $dateStart = GETPOST('date_start', 'alphanohtml');
@@ -183,16 +191,19 @@ $canWrite = $user->hasRight('kreatax', 'match', 'write');
 $showAccountingColumn = (getDolGlobalInt('KREATAXMATCH_ENABLE_ACCOUNTING_COLUMN', 1) > 0);
 $canReadBankSupplierInvoices = getDolGlobalString('MAIN_USE_NEW_SUPPLIERMOD')
 	? $user->hasRight('supplier_invoice', 'lire') : $user->hasRight('fournisseur', 'facture', 'lire');
-$showBankReconciliationColumns = !empty($user->id) && empty($user->socid)
+$showBankReconciliationColumns = $isBankReconciliationReport && !empty($user->id) && empty($user->socid)
 	&& $canReadBankSupplierInvoices
 	&& $user->hasRight('banque', 'lire');
+if ($isBankReconciliationReport && !$showBankReconciliationColumns) {
+	accessforbidden();
+}
 $isAjaxRequest = (GETPOST('ajax', 'aZ09') === '1');
 
 // ---------------------------------------------------------------------------
 // Helper: build redirect URL preserving full list state (filter + sort + page)
 // ---------------------------------------------------------------------------
-$buildRedirectUrl = static function ($pageNum) use ($mainmenu, $leftmenu, $dateStart, $dateEnd, $limit, $conf, $sortfield, $sortorder, $searchStatus, $searchSupplier, $searchVat, $searchRef, $searchAmount, $searchDolRef, $searchNote) {
-	$url  = dol_buildpath('/custom/kreatax/match.php', 1);
+$buildRedirectUrl = static function ($pageNum) use ($reportPage, $mainmenu, $leftmenu, $dateStart, $dateEnd, $limit, $conf, $sortfield, $sortorder, $searchStatus, $searchSupplier, $searchVat, $searchRef, $searchAmount, $searchDolRef, $searchNote) {
+	$url  = dol_buildpath($reportPage, 1);
 	$url .= '?mainmenu='  . urlencode($mainmenu !== '' ? $mainmenu : 'billing');
 	$url .= '&leftmenu='  . urlencode($leftmenu !== '' ? $leftmenu : 'kreataxmatch');
 	$url .= '&action=view';
@@ -442,8 +453,8 @@ if ($action === 'view') {
 // ---------------------------------------------------------------------------
 // View
 // ---------------------------------------------------------------------------
-$title = $langs->trans('KreaTaxMatchDashboardTitle');
-llxHeader('', $title, '', '', 0, 0, '', '', '', 'mod-kreatax page-dashboard bodyforlist classforhorizontalscrolloftabs');
+$title = $langs->trans($reportTitleKey);
+llxHeader('', $title, '', '', 0, 0, '', '', '', 'mod-kreatax page-dashboard bodyforlist' . ($isBankReconciliationReport ? ' classforhorizontalscrolloftabs' : ''));
 
 print '<style>
 .mod-kreatax.page-dashboard tr.liste_titre th,
@@ -705,7 +716,10 @@ print '<style>
 print load_fiche_titre($title, '', 'generic');
 
 $head = kreataxmatchPrepareHead();
-print dol_get_fiche_head($head, 'dashboard', $title, 0, 'generic');
+if ($isBankReconciliationReport) {
+	$head[] = array(dol_buildpath($reportPage, 1) . '?mainmenu=billing&leftmenu=' . $reportLeftmenu . '&action=view', $title, 'bankreport');
+}
+print dol_get_fiche_head($head, $isBankReconciliationReport ? 'bankreport' : 'dashboard', $title, 0, 'generic');
 
 if ($matchResult !== null && is_array($matchResult)) {
 	$stats = isset($matchResult['stats']) && is_array($matchResult['stats']) ? $matchResult['stats'] : array();
@@ -925,7 +939,7 @@ if ($matchResult !== null && is_array($matchResult)) {
 	print '<input type="hidden" name="sortfield" value="' . dol_escape_htmltag($sortfield) . '">';
 	print '<input type="hidden" name="sortorder" value="' . dol_escape_htmltag($sortorder) . '">';
 	print_barre_liste(
-		$langs->trans('KreaTaxMatchInvoiceTab'),
+		$isBankReconciliationReport ? $title : $langs->trans('KreaTaxMatchInvoiceTab'),
 		$page,
 		$_SERVER['PHP_SELF'],
 		$param,
