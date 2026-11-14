@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.28.4] - 2026-11-14
+
+### Fixed
+- Label fiscal/bank report row controls as Actions (pt_PT: Ações), avoiding the native calendar Events translation.
+
 ## [1.28.3] - 2026-11-14
 
 ### Changed

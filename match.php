@@ -1517,7 +1517,7 @@ if ($listReady) {
 			print_liste_field_titre($langs->trans('AmountTTC') . ' (AT)',       $_SERVER['PHP_SELF'], 'at_amount',      '', $param, 'class="right"', $sortfield, $sortorder);
 			print_liste_field_titre($langs->trans('SupplierInvoice'),           $_SERVER['PHP_SELF'], 'dol_ref',        '', $param, '',              $sortfield, $sortorder);
 		}
-		print_liste_field_titre($langs->trans($showBankReconciliationColumns ? 'Actions' : 'Action'), '', '', '', '', 'class="center"');
+		print_liste_field_titre($langs->trans($showBankReconciliationColumns ? 'KreaTaxMatchActions' : 'Action'), '', '', '', '', 'class="center"');
 		if ($showAccountingColumn) {
 			print_liste_field_titre($langs->trans('KreaTaxMatchSentToAccountant'), '',             '',               '', '',     'class="center"');
 		}

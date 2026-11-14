@@ -395,6 +395,7 @@ checkMatchBankView(kreataxmatchDecimalAdd('0.1', '0.2') === '0.30000000' && krea
 checkMatchBankView(kreataxmatchDecimalAdd(0.00000001, '1') === '1.00000001' && kreataxmatchDecimalAdd('1e-8', '-1E-8') === '0.00000000', 'Totals accept tiny float and scientific-notation numeric inputs');
 checkMatchBankView(kreataxmatchDecimalAdd('0.12345678', '1e-8') === '0.12345679' && kreataxmatchDecimalAdd('999999999999999.12345678', '0.00000001') === '999999999999999.12345679', 'Scientific normalization preserves eight decimal places in existing decimal source strings');
 list($portugueseHtml) = renderMatchBankView(true, true, false, 0, 'pt_PT');
+checkMatchBankView(strpos($portugueseHtml, '>Ações</th>') !== false, 'The report uses an explicit Portuguese Actions heading rather than the native calendar Events translation');
 checkMatchBankView(strpos($portugueseHtml, 'Reconciliação bancária (EUR)') !== false && strpos($portugueseHtml, 'Pagamentos por reconciliar') !== false && strpos($portugueseHtml, 'Requer atenção') !== false, 'Portuguese bank report labels are translated');
 checkMatchBankView(strpos($portugueseHtml, '<title>' . $langs->trans('KreaTaxMatchBankReportTitle') . '</title>') !== false, 'Separate report title is translated in European Portuguese');
 list($fiscalOnlyHtml, $fiscalOnlyIds) = renderMatchBankView(false, true, false, 0, 'en_US', false);

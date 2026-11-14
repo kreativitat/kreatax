@@ -177,6 +177,8 @@ Version 1.28.3 deploys `match.php`, both `langs/*/kreataxmatch.lang` files
 and `core/modules/modKreaTax.class.php` together, after saving their existing
 copies outside the webroot. No module activation, menu registration, schema,
 data or scheduler change is required. Roll back the same four files together.
+Version 1.28.4 uses the same file set to give row controls an explicit Actions
+translation; native calendar-event wording is not appropriate for these controls.
 
 For the initial 1.27.x install, deploy `bankreconciliation.php` and
 `scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused

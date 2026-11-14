@@ -78,6 +78,7 @@ KreaTaxMatchBankReportTitle=Relatório fiscal e bancário
 KreaTaxMatchBankSummary=Resumo
 KreaTaxMatchFiscalStatus=Estado fiscal
 KreaTaxMatchBankView=Vista
+KreaTaxMatchActions=Ações
 KreaTaxMatchBankStatus=Reconciliação bancária
 KreaTaxMatchBankReconciledAmount=Pagamentos reconciliados
 KreaTaxMatchBankPendingAmount=Pagamentos por reconciliar
