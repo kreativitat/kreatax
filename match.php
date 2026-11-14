@@ -159,7 +159,10 @@ if (!in_array($searchView, array('all', 'attention', 'awaiting', 'reconciled'), 
 
 // Remove-filter / new-search resets to page 0
 if (GETPOST('button_removefilter_x', 'alpha') !== '' || GETPOST('button_removefilter', 'alpha') !== '' || GETPOST('removefilter', 'alpha') !== '') {
-	$searchStatus   = 'all';
+	if (!$isBankReconciliationReport) {
+		$searchStatus = 'all';
+		$searchView = 'all';
+	}
 	$searchSupplier = '';
 	$searchVat      = '';
 	$searchRef      = '';
@@ -169,7 +172,6 @@ if (GETPOST('button_removefilter_x', 'alpha') !== '' || GETPOST('button_removefi
 	$searchBankStatus  = 'all';
 	$searchBankAccount = 0;
 	$searchSent        = 'all';
-	$searchView        = 'all';
 	$page           = 0;
 }
 if (GETPOST('button_search_x', 'alpha') !== '' || GETPOST('button_search', 'alpha') !== '') {
@@ -830,7 +832,7 @@ if ($action === 'export_csv') {
 // View
 // ---------------------------------------------------------------------------
 $title = $langs->trans($reportTitleKey);
-llxHeader('', $title, '', '', 0, 0, '', '', '', 'mod-kreatax page-dashboard bodyforlist' . ($isBankReconciliationReport ? ' classforhorizontalscrolloftabs' : ''));
+llxHeader('', $title, '', '', 0, 0, '', '', '', 'mod-kreatax page-dashboard bodyforlist' . ($isBankReconciliationReport ? ' classforhorizontalscrolloftabs krea-bank-report' : ''));
 
 print '<style>
 .mod-kreatax.page-dashboard tr.liste_titre th,
@@ -1199,6 +1201,44 @@ print '<style>
 }
 </style>' . "\n";
 
+if ($showBankReconciliationColumns) {
+	print '<style>
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-list { width: 0; min-width: 100%; overflow-x: auto; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-summary { margin: 8px 0 12px; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-summary > summary { cursor: pointer; width: fit-content; padding: 5px 0; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-summary > summary:focus-visible,
+.mod-kreatax.page-dashboard.krea-bank-report .krea-fiscal-tabs a:focus-visible { outline: 2px solid #28613e; outline-offset: 2px; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-summary .krea-source-counts { margin: 8px 0; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0; min-width: 0; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-fiscal-tabs { display: flex; gap: 0; width: fit-content; border: 1px solid #ccd7df; border-radius: 6px; overflow-x: auto; max-width: 100%; min-width: 0; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-fiscal-tabs a { font-size: 12px; padding: 7px 12px; color: #536779; flex: none; text-decoration: none; white-space: nowrap; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-fiscal-tabs a:hover { background: #f1f6f2; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-fiscal-tabs a[aria-current="page"] { background: #eaf2ed; color: #244c38; font-weight: bold; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-view-filter { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-view-filter select { max-width: 100%; margin: 0; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-fiscal-badge { margin-top: 5px; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-match-table.krea-with-bank-reconciliation { min-width: 1280px; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-toggle { width: 2%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-at-doc { width: 11%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-supplier,
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-bank-status,
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-bank-evidence { width: 12%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-date,
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-amount { width: 7%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-invoice,
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-note { width: 8%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-action { width: 17%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-sent { width: 4%; }
+@media (max-width: 700px) {
+	.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-controls { align-items: flex-start; flex-direction: column; }
+}
+@media print {
+	.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-summary > * { display: block; }
+	.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-controls { display: none; }
+}
+</style>' . "\n";
+}
+
 print load_fiche_titre($title, '', 'generic');
 
 $head = kreataxmatchPrepareHead($mainmenu);
@@ -1208,22 +1248,22 @@ if ($listReady) {
 	// -----------------------------------------------------------------------
 	// Summary badges
 	// -----------------------------------------------------------------------
-	print '<div class="marginbottomonly">';
 	if (!$showBankReconciliationColumns) {
-	print '<span class="badge marginrightonly" style="background:#2f9e44;color:#fff;">'
-		. dol_escape_htmltag($statusLabels['matched'])     . ': ' . (int) $stats['matched']     . '</span>';
-	print '<span class="badge marginrightonly" style="background:#1971c2;color:#fff;">'
-		. dol_escape_htmltag($statusLabels['manual'])      . ': ' . (int) $stats['manual']      . '</span>';
-	print '<span class="badge marginrightonly" style="background:#e03131;color:#fff;">'
-		. dol_escape_htmltag($statusLabels['missing'])     . ': ' . (int) $stats['missing']     . '</span>';
-	print '<span class="badge marginrightonly" style="background:#f08c00;color:#fff;">'
-		. dol_escape_htmltag($statusLabels['discrepancy']) . ': ' . (int) $stats['discrepancy'] . '</span>';
+		print '<div class="marginbottomonly">';
+		print '<span class="badge marginrightonly" style="background:#2f9e44;color:#fff;">'
+			. dol_escape_htmltag($statusLabels['matched']) . ': ' . (int) $stats['matched'] . '</span>';
+		print '<span class="badge marginrightonly" style="background:#1971c2;color:#fff;">'
+			. dol_escape_htmltag($statusLabels['manual']) . ': ' . (int) $stats['manual'] . '</span>';
+		print '<span class="badge marginrightonly" style="background:#e03131;color:#fff;">'
+			. dol_escape_htmltag($statusLabels['missing']) . ': ' . (int) $stats['missing'] . '</span>';
+		print '<span class="badge marginrightonly" style="background:#f08c00;color:#fff;">'
+			. dol_escape_htmltag($statusLabels['discrepancy']) . ': ' . (int) $stats['discrepancy'] . '</span>';
+		print '<span class="opacitymedium marginrightonly">'
+			. $langs->trans('KreaTaxMatchSupplierInvoicesLoaded', (int) $invoiceCount) . '</span>';
+		print '<span class="opacitymedium">'
+			. $langs->trans('KreaTaxMatchDocumentsStored', (int) $documentsCount) . '</span>';
+		print '</div>';
 	}
-	print '<span class="opacitymedium marginrightonly">'
-		. $langs->trans('KreaTaxMatchSupplierInvoicesLoaded', (int) $invoiceCount) . '</span>';
-	print '<span class="opacitymedium">'
-		. $langs->trans('KreaTaxMatchDocumentsStored', (int) $documentsCount) . '</span>';
-	print '</div>';
 
 	if ($documentsCount === 0) {
 		print '<div class="warning">' . $langs->trans('KreaTaxMatchNoAtDataDownloaded') . '</div>';
@@ -1235,6 +1275,10 @@ if ($listReady) {
 	// -----------------------------------------------------------------------
 	$listMoreHtmlRight = '';
 	if ($showBankReconciliationColumns) {
+		print '<details class="krea-bank-summary"><summary>' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankSummary')) . '</summary>';
+		print '<div class="krea-source-counts opacitymedium">'
+			. $langs->trans('KreaTaxMatchSupplierInvoicesLoaded', (int) $invoiceCount) . ' &middot; '
+			. $langs->trans('KreaTaxMatchDocumentsStored', (int) $documentsCount) . '</div>';
 		// Bank-derived figures are never shown as zero when the lookup failed.
 		$unavailableText = dol_escape_htmltag($langs->trans('KreaTaxMatchBankUnavailable'));
 		$bankFigure = static function ($html) use ($bankProjectionFailed, $unavailableText) {
@@ -1273,14 +1317,19 @@ if ($listReady) {
 		print '<div class="krea-bank-progress" role="img" aria-label="' . dol_escape_htmltag($overviewLabel) . '"><span style="width:' . $overviewPercent . '%"></span></div>';
 		print '<span class="opacitymedium small">' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankScopeHelp')) . '</span>';
 		print '</div>';
+		print '</details>';
 
-		print '<div class="krea-view-tabs">';
-		foreach (array('attention' => 'KreaTaxMatchBankViewAttention', 'awaiting' => 'KreaTaxMatchBankViewAwaiting', 'reconciled' => 'KreaTaxMatchBankViewReconciled', 'all' => 'KreaTaxMatchBankViewAll') as $viewKey => $viewLabelKey) {
-			$isActiveView = ($searchView === $viewKey);
-			print '<a class="krea-view-tab' . ($isActiveView ? ' krea-active' : '') . '" href="' . dol_escape_htmltag($buildRedirectUrl(0, array('search_view' => $viewKey))) . '"' . ($isActiveView ? ' aria-current="page"' : '') . '>';
-			print dol_escape_htmltag($langs->trans($viewLabelKey)) . ' <span class="badge badge-secondary">' . ($viewKey === 'all' ? (string) ((int) $bankViewCounts[$viewKey]) : $bankFigure((string) ((int) $bankViewCounts[$viewKey]))) . '</span></a>';
+		print '<div class="krea-bank-controls"><nav class="krea-fiscal-tabs" aria-label="' . dol_escape_htmltag($langs->trans('KreaTaxMatchFiscalStatus')) . '">';
+		foreach (array('all' => $langs->trans('KreaTaxMatchBankViewAll'), 'matched' => $statusLabels['matched'], 'manual' => $statusLabels['manual'], 'missing' => $statusLabels['missing'], 'discrepancy' => $statusLabels['discrepancy']) as $statusValue => $statusText) {
+			print '<a href="' . dol_escape_htmltag($buildRedirectUrl(0, array('search_status' => $statusValue))) . '"' . ($searchStatus === $statusValue ? ' aria-current="page"' : '') . '>' . dol_escape_htmltag(html_entity_decode($statusText, ENT_QUOTES, 'UTF-8')) . '</a>';
 		}
-		print '</div>';
+		print '</nav><div class="krea-bank-view-filter"><label for="krea-bank-view">' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankView')) . '</label>';
+		print '<select id="krea-bank-view" name="search_view" class="flat" form="searchFormList">';
+		foreach (array('attention' => 'KreaTaxMatchBankViewAttention', 'awaiting' => 'KreaTaxMatchBankViewAwaiting', 'reconciled' => 'KreaTaxMatchBankViewReconciled', 'all' => 'KreaTaxMatchBankViewAll') as $viewKey => $viewLabelKey) {
+			$viewCount = $viewKey !== 'all' && $bankProjectionFailed ? $langs->trans('KreaTaxMatchBankUnavailable') : (string) ((int) $bankViewCounts[$viewKey]);
+			print '<option value="' . $viewKey . '"' . ($searchView === $viewKey ? ' selected' : '') . '>' . dol_escape_htmltag(html_entity_decode($langs->trans($viewLabelKey), ENT_QUOTES, 'UTF-8')) . ' (' . dol_escape_htmltag(html_entity_decode($viewCount, ENT_QUOTES, 'UTF-8')) . ')</option>';
+		}
+		print '</select><button id="krea-bank-view-submit" type="submit" name="button_search" value="1" class="bordertransp" form="searchFormList" title="' . dol_escape_htmltag($langs->trans('Search')) . '" aria-label="' . dol_escape_htmltag($langs->trans('Search')) . '"><span class="fa fa-search" aria-hidden="true"></span></button></div></div>';
 
 		$listMoreHtmlRight = dolGetButtonTitle($langs->trans('KreaTaxMatchBankExportCsv'), $bankProjectionFailed ? $langs->trans('KreaTaxMatchBankReconciliationUnavailable') : '', 'fa fa-file-csv', $buildRedirectUrl($page, array(), 'export_csv') . '&token=' . newToken(), '', $bankProjectionFailed ? -2 : 1);
 	}
@@ -1298,7 +1347,7 @@ if ($listReady) {
 	print '<input type="hidden" name="sortfield" value="' . dol_escape_htmltag($sortfield) . '">';
 	print '<input type="hidden" name="sortorder" value="' . dol_escape_htmltag($sortorder) . '">';
 	if ($showBankReconciliationColumns) {
-		print '<input type="hidden" name="search_view" value="' . dol_escape_htmltag($searchView) . '">';
+		print '<input type="hidden" name="search_status" value="' . dol_escape_htmltag($searchStatus) . '">';
 	}
 	print_barre_liste(
 		$isBankReconciliationReport ? $title : $langs->trans('KreaTaxMatchInvoiceTab'),
@@ -1321,11 +1370,11 @@ if ($listReady) {
 	// delete manual match) inside <td> cells are valid standalone forms with
 	// no nested-form violation.
 	// -----------------------------------------------------------------------
-	print '<div class="div-table-responsive">';
+	print '<div class="div-table-responsive' . ($showBankReconciliationColumns ? ' krea-bank-list' : '') . '">';
 	print '<table id="kreatax-match-table" class="tagtable nobottomiftotal liste krea-match-table' . ($showBankReconciliationColumns ? ' krea-with-bank-reconciliation' : '') . '">';
 	print '<colgroup>';
 	if ($showBankReconciliationColumns) {
-		foreach (array('toggle', 'status', 'at-doc', 'supplier', 'date', 'amount', 'invoice', 'bank-status', 'bank-evidence') as $bankLayoutColumn) {
+		foreach (array('toggle', 'at-doc', 'supplier', 'date', 'amount', 'invoice', 'bank-status', 'bank-evidence') as $bankLayoutColumn) {
 			print '<col class="krea-col-' . $bankLayoutColumn . '">';
 		}
 	} else {
@@ -1350,13 +1399,7 @@ if ($listReady) {
 	// form declared above even though the input sits outside that form tag.
 	print '<tr class="liste_titre_filter">';
 	if ($showBankReconciliationColumns) {
-		$statusFilterSelect = '<select name="search_status" class="flat maxwidth150" form="searchFormList">';
-		foreach (array('all' => $langs->trans('KreaTaxMatchFilterStatusAll'), 'matched' => $statusLabels['matched'], 'manual' => $statusLabels['manual'], 'missing' => $statusLabels['missing'], 'discrepancy' => $statusLabels['discrepancy']) as $statusValue => $statusText) {
-			$statusFilterSelect .= '<option value="' . $statusValue . '"' . ($searchStatus === $statusValue ? ' selected' : '') . '>' . dol_escape_htmltag($statusText) . '</option>';
-		}
-		$statusFilterSelect .= '</select>';
 		print '<td class="liste_titre">&nbsp;</td>';
-		print '<td class="liste_titre">' . $statusFilterSelect . '</td>';
 		print '<td class="liste_titre"><input class="flat" type="text" name="search_ref" value="' . dol_escape_htmltag($searchRef) . '" placeholder="' . dol_escape_htmltag($langs->trans('KreaTaxMatchFilterRefPlaceholder')) . '" form="searchFormList"></td>';
 		print '<td class="liste_titre"><div class="krea-bank-filter-stack">';
 		print '<input class="flat" type="text" name="search_supplier" value="' . dol_escape_htmltag($searchSupplier) . '" placeholder="' . dol_escape_htmltag($langs->trans('KreaTaxMatchFilterSupplierPlaceholder')) . '" form="searchFormList">';
@@ -1457,7 +1500,6 @@ if ($listReady) {
 	print '<tr class="liste_titre">';
 		if ($showBankReconciliationColumns) {
 			print_liste_field_titre('', '', '', '', '', '');
-			print_liste_field_titre($langs->trans('Status'),                    $_SERVER['PHP_SELF'], 'status',         '', $param, '',              $sortfield, $sortorder);
 			print_liste_field_titre($langs->trans('KreaTaxMatchAtDocument'),    $_SERVER['PHP_SELF'], 'at_ref',         '', $param, '',              $sortfield, $sortorder);
 			print_liste_field_titre($langs->trans('ThirdParty'),                $_SERVER['PHP_SELF'], 'supplier_name',  '', $param, '',              $sortfield, $sortorder);
 			print_liste_field_titre($langs->trans('Date') . ' (AT)',            $_SERVER['PHP_SELF'], 'at_date',        '', $param, '',              $sortfield, $sortorder);
@@ -1475,7 +1517,7 @@ if ($listReady) {
 			print_liste_field_titre($langs->trans('AmountTTC') . ' (AT)',       $_SERVER['PHP_SELF'], 'at_amount',      '', $param, 'class="right"', $sortfield, $sortorder);
 			print_liste_field_titre($langs->trans('SupplierInvoice'),           $_SERVER['PHP_SELF'], 'dol_ref',        '', $param, '',              $sortfield, $sortorder);
 		}
-		print_liste_field_titre($langs->trans('Action'),                    '',                   '',               '', '',     'class="center"');
+		print_liste_field_titre($langs->trans($showBankReconciliationColumns ? 'Actions' : 'Action'), '', '', '', '', 'class="center"');
 		if ($showAccountingColumn) {
 			print_liste_field_titre($langs->trans('KreaTaxMatchSentToAccountant'), '',             '',               '', '',     'class="center"');
 		}
@@ -1549,9 +1591,9 @@ if ($listReady) {
 					print '<button type="button" class="krea-inline-icon-btn krea-bank-toggle" aria-expanded="false" aria-controls="' . $bankDetailId . '" title="' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankShowPayments')) . '" aria-label="' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankShowPayments')) . '"><span class="fas fa-chevron-right"></span></button>';
 				}
 				print '</td>';
-				print '<td><span class="badge" style="background:' . $statusColor . ';color:#fff;white-space:normal;display:inline-block;text-align:center;line-height:1.3;">' . dol_escape_htmltag($statusLabel) . '</span></td>';
 				print '<td><div class="krea-supplier-ref-cell"' . ($atRefDisplay !== '' ? ' title="' . dol_escape_htmltag($atRefDisplay) . '"' : '') . '>' . ($atRefDisplay !== '' ? dol_escape_htmltag($atRefDisplay) : '-') . '</div>';
-				print '<div class="opacitymedium small krea-at-id-cell"' . ($atDocumentId > 0 ? ' title="' . ((int) $atDocumentId) . '"' : '') . '>AT ' . ($atDocumentId > 0 ? ((int) $atDocumentId) : '-') . '</div></td>';
+				print '<div class="opacitymedium small krea-at-id-cell"' . ($atDocumentId > 0 ? ' title="' . ((int) $atDocumentId) . '"' : '') . '>AT ' . ($atDocumentId > 0 ? ((int) $atDocumentId) : '-') . '</div>';
+				print '<span class="badge krea-fiscal-badge" style="background:' . $statusColor . ';color:#fff;white-space:normal;display:inline-block;text-align:center;line-height:1.3;" title="' . dol_escape_htmltag($langs->trans('KreaTaxMatchFiscalStatus')) . '">' . dol_escape_htmltag(html_entity_decode($statusLabel, ENT_QUOTES, 'UTF-8')) . '</span></td>';
 				print '<td><div>' . ($supplierNameDisplay !== '' ? dol_escape_htmltag($supplierNameDisplay) : '-') . '</div>';
 				print '<div class="opacitymedium small">' . dol_escape_htmltag($langs->trans('VATIntra')) . ' ' . ($supplierVatDisplay !== '' ? dol_escape_htmltag($supplierVatDisplay) : '-') . '</div></td>';
 				print '<td>' . ($atDateDisplay !== '' ? dol_escape_htmltag($atDateDisplay) : '-') . '</td>';
@@ -1759,7 +1801,7 @@ if ($listReady) {
 			print '</tr>';
 			if ($bankDetailId !== '') {
 				print '<tr id="' . $bankDetailId . '" class="krea-bank-detail-row nooddeven" hidden>';
-				print '<td colspan="' . (11 + ($showAccountingColumn ? 1 : 0)) . '">' . kreataxmatchBankPaymentsTable($bankProjection) . '</td>';
+				print '<td colspan="' . (10 + ($showAccountingColumn ? 1 : 0)) . '">' . kreataxmatchBankPaymentsTable($bankProjection) . '</td>';
 				print '</tr>';
 			}
 	}
@@ -1782,7 +1824,7 @@ if ($listReady) {
 			}
 		}
 		print '<tr class="liste_total">';
-		print '<td colspan="5">' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankPageTotal', count($rowsVisible))) . '</td>';
+		print '<td colspan="4">' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankPageTotal', count($rowsVisible))) . '</td>';
 		print '<td class="right nowraponall">' . price($pageAtTotal, 0, $langs, 1, 2, 2) . '</td>';
 		print '<td></td>';
 		if ($bankProjectionFailed) {
@@ -1799,6 +1841,20 @@ if ($listReady) {
 
 	print '</table>';
 	print '</div>';
+}
+
+if ($showBankReconciliationColumns) {
+	print '<script>
+var kreaBankView = document.getElementById("krea-bank-view");
+if (kreaBankView) { kreaBankView.addEventListener("change", function () {
+	var form = this.form;
+	var submitter = document.getElementById("krea-bank-view-submit");
+	if (form && submitter) {
+		if (typeof form.requestSubmit === "function") { form.requestSubmit(submitter); }
+		else { submitter.click(); }
+	}
+}); }
+</script>';
 }
 
 print '<script>

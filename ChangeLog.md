@@ -1,5 +1,12 @@
 # KreaTax ChangeLog
 
+## [1.28.3] - 2026-11-14
+
+### Changed
+- Simplified the separate fiscal and bank report with fiscal status tabs, a compact bank-view selector and a collapsed summary containing the existing metrics and links. Fiscal badges now sit with their AT documents, preserving all bank evidence, inline actions, native filters, pagination and export. The original fiscal report is unchanged.
+
+- No schema, data, permission, menu or scheduler change. Deploy the report, its two language files and module descriptor together; no module reactivation is required.
+
 ## [1.28.2] - 2026-11-11
 
 ### Added

@@ -10,9 +10,18 @@ Supplier invoices (pt_PT: “Relatório fiscal e bancário”), and since versio
 1.28.2 from the Bank left menu. Both entries use the same report and read
 permissions; opening it from Bank preserves that menu through filtering,
 paging, sorting, export and redirects. Since version 1.28.0
-it is a read-only work-queue report over the fiscal data:
+it is a read-only work-queue report over the fiscal data. Version 1.28.3 keeps
+the list immediately accessible:
 
-- Summary cards: reconciled payments, payments to reconcile, no recorded
+- One fiscal status navigation row: All, Matched, Manual, Missing and
+  Discrepancy (`search_status`). Changing a status restarts page zero and
+  preserves the other filters, dates, sort order, page size and menu context.
+  Removing header filters retains the active fiscal status and bank view.
+- A native Summary disclosure starts collapsed. It contains all existing
+  summary cards, source counts, recorded-payment progress and scope help.
+  Lookup errors and missing-source warnings remain visible outside it.
+
+- Summary cards inside the disclosure: reconciled payments, payments to reconcile, no recorded
   payments, fiscal discrepancies and missing in Dolibarr. They cover every
   document matching the search filters; bank status, bank account, accountant
   and view selections do not narrow them. Bank figures count each supplier
@@ -22,13 +31,16 @@ it is a read-only work-queue report over the fiscal data:
   clears selections that would empty it. A recorded-payment progress line
   accompanies them. When the bank lookup fails, every bank-derived figure and
   view count shows Unavailable, never zero.
-- Views: Needs attention (fiscal discrepancy or missing, or bank pending,
+- A compact, labelled native View selector beside fiscal navigation retains
+  all four bank views and their counts: Needs attention (fiscal discrepancy or missing, or bank pending,
   partial or unavailable), Awaiting bank (pending or partial), Fully reconciled
   and All.
 - Filters for bank status, bank account (options come from accounts present in
   the current results) and sent to accountant, plus sorting by bank status.
-- A compact 12-column layout. AT reference and AT id, and supplier and NIF, are
-  stacked. One bank status cell shows the badge, a recorded-payment-count
+- An 11-column layout (10 when the accounting column is disabled). AT
+  reference, AT id and a compact fiscal badge are stacked; supplier and NIF
+  are stacked separately. The redundant fiscal status column/filter is removed
+  only from this report. One bank status cell shows the badge, a recorded-payment-count
   progress bar and reconciled and pending amounts. One evidence cell lists all
   accounts, operation dates and statements.
 - An expandable row per invoice lists each recorded payment allocation
@@ -107,6 +119,12 @@ MariaDB fixture on `127.0.0.1:33318`, database `kreatax_bank_test`, with install
 Dolibarr source and no application bootstrap. Never point it at an installation
 database. `php tests/match_bank_reconciliation_view_test.php` renders the actual
 view with synthetic evidence and no database.
+The view suite covers fiscal tabs and retained bank views, native form
+association, reset behavior, original-mode presentation, all column spans,
+summary scope, failures, evidence and export. `--html bank en_US` and
+`--html bank pt_PT` render the actual synthetic templates for browser review;
+`--html legacy` renders the original fiscal mode. Use only these synthetic
+pages for UI interaction checks, never financial writes as tests.
 
 For a dedicated local fixture, start a disposable container, wait for its native
 health check, run the test, then remove that container:
@@ -154,6 +172,11 @@ No schema migration, module reactivation, scheduler change or KreaBank source
 deployment is needed. The saved file archive restores runtime code; to remove
 the new Bank entry, remove only the newly created `kreataxbankreport_bank`
 menu row IDs recorded by the helper, retaining all existing menus.
+
+Version 1.28.3 deploys `match.php`, both `langs/*/kreataxmatch.lang` files
+and `core/modules/modKreaTax.class.php` together, after saving their existing
+copies outside the webroot. No module activation, menu registration, schema,
+data or scheduler change is required. Roll back the same four files together.
 
 For the initial 1.27.x install, deploy `bankreconciliation.php` and
 `scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused

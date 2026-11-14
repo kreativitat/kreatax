@@ -34,6 +34,7 @@ function getDolGlobalInt($name, $default = 0) { return $default; }
 function isModEnabled($module) { return true; }
 function accessforbidden(...$args) { throw new RuntimeException('Access denied'); }
 function dolGetButtonTitle($label, $help = '', $icon = '', $url = '', $id = '', $status = 1) { return '<a class="btnTitle' . ($status === 1 ? '' : ' refused') . '" href="' . dol_escape_htmltag($url) . '">' . dol_escape_htmltag($label) . '</a>'; }
+function GETPOST($name, $type = '') { return isset($GLOBALS['matchBankRequest'][$name]) ? $GLOBALS['matchBankRequest'][$name] : ''; }
 
 class MatchBankViewUser
 {
@@ -110,6 +111,7 @@ function renderMatchBankView($bankReport = true, $showAccounting = true, $fail =
 	$searchBankStatus = 'all'; $searchBankAccount = 0; $searchSent = 'all'; $searchView = 'all';
 	$duplicateFirstDocument = !empty($bankFilters['duplicate']);
 	unset($bankFilters['duplicate']);
+	$firstFiscalStatus = 'matched';
 	extract($bankFilters);
 	$action = 'view';
 	$sortfield = 'at_date'; $sortorder = 'DESC'; $limit = 2; $page = $pageNumber;
@@ -119,7 +121,7 @@ function renderMatchBankView($bankReport = true, $showAccounting = true, $fail =
 	$invoiceOptionByInvoiceId = array(11 => 'Invoice 11', 12 => 'Invoice 12');
 	$matchResult = array('rows' => array());
 	foreach (array(11, 0, 12) as $index => $invoiceId) {
-		$matchResult['rows'][] = array('status' => $invoiceId ? 'matched' : 'missing', 'at' => array(
+		$matchResult['rows'][] = array('status' => $index === 0 ? $firstFiscalStatus : ($invoiceId ? 'matched' : 'missing'), 'at' => array(
 			'stored_rowid' => $index + 1, 'at_document_id' => '123456789012', 'supplier_name' => 'Synthetic supplier',
 			'supplier_vat' => '123456789', 'supplier_ref' => str_repeat('LONGREF', 12),
 			'invoice_date' => '2026-11-' . (10 - $index), 'total_ttc' => '100.00'),
@@ -162,12 +164,18 @@ function matchBankViewXPath($html)
 	return new DOMXPath($document);
 }
 
+if (isset($argv[1]) && $argv[1] === '--html') {
+	list($html) = renderMatchBankView(($argv[2] ?? 'bank') !== 'legacy', true, false, 0, $argv[3] ?? 'en_US');
+	print $html;
+	exit;
+}
+
 $checks = 0;
 foreach (array(true, false) as $bank) {
 	foreach (array(true, false) as $accounting) {
 		list($html, $ids) = renderMatchBankView($bank, $accounting);
 		$xpath = matchBankViewXPath($html);
-		$expected = 10 + ($accounting ? 1 : 0) + ($bank ? 1 : 0);
+		$expected = 10 + ($accounting ? 1 : 0);
 		checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]/colgroup/col')->length === $expected, 'Column definitions must follow permissions/accounting toggle');
 		foreach ($xpath->query('//table[@id="kreatax-match-table"]/tr') as $row) {
 			$span = 0;
@@ -190,8 +198,8 @@ foreach (array(true, false) as $bank) {
 		foreach ($xpath->query('//input[@name="leftmenu"]') as $input) {
 			checkMatchBankView($input->getAttribute('value') === $expectedMenu, 'Inline actions retain the correct report menu context');
 		}
-		checkMatchBankView($xpath->query('//nav/a')->length === 4, 'Authorized fiscal and bank report readers share all four operational tabs');
-		checkMatchBankView($xpath->query('//nav/a[contains(@href,"bankreconciliation.php")]')->length === 1, 'The shared header includes the bank report tab exactly once');
+		checkMatchBankView($xpath->query('//nav[@data-selected]/a')->length === 4, 'Authorized fiscal and bank report readers share all four operational tabs');
+		checkMatchBankView($xpath->query('//nav[@data-selected]/a[contains(@href,"bankreconciliation.php")]')->length === 1, 'The shared header includes the bank report tab exactly once');
 		checkMatchBankView($xpath->query('//nav')->item(0)->getAttribute('data-selected') === ($bank ? 'bankreport' : 'dashboard'), 'Each report selects its own tab');
 		checkMatchBankView(strpos($html, '<title>' . $langs->trans($bank ? 'KreaTaxMatchBankReportTitle' : 'KreaTaxMatchDashboardTitle') . '</title>') !== false, 'Each report uses its own translated page title');
 		checkMatchBankView((strpos($xpath->query('//table[@id="kreatax-match-table"]')->item(0)->getAttribute('class'), 'krea-with-bank-reconciliation') !== false) === $bank, 'Only the separate report activates the bank table layout');
@@ -201,7 +209,10 @@ foreach (array(true, false) as $bank) {
 		}
 		checkMatchBankView(($xpath->query('//select[@name="search_sent"]')->length === 1) === ($bank && $accounting), 'Accountant filter follows the report and accounting setting');
 		checkMatchBankView($xpath->query('//a[contains(@class,"krea-summary-card")]')->length === ($bank ? 5 : 0), 'Summary cards render only on the separate report');
-		checkMatchBankView($xpath->query('//a[contains(@class,"krea-view-tab")]')->length === ($bank ? 4 : 0), 'Work-queue views render only on the separate report');
+		checkMatchBankView($xpath->query('//select[@id="krea-bank-view"]/option')->length === ($bank ? 4 : 0), 'All work-queue views remain available in the separate report selector');
+		checkMatchBankView($xpath->query('//a[contains(@class,"krea-view-tab")]')->length === 0, 'Composite bank views no longer add another navigation tab row');
+		checkMatchBankView($xpath->query('//nav[contains(@class,"krea-fiscal-tabs")]/a')->length === ($bank ? 5 : 0), 'Only the separate report has five fiscal status tabs');
+		checkMatchBankView($xpath->query('//select[@name="search_status"]')->length === ($bank ? 0 : 1), 'The original fiscal status filter remains unchanged while the separate report uses tabs');
 		checkMatchBankView(($xpath->query('//a[contains(@href,"action=export_csv")]')->length === 1) === $bank, 'CSV export is offered only on the separate report');
 		checkMatchBankView($xpath->query('//tr[contains(@class,"liste_total")]')->length === ($bank ? 1 : 0), 'Page totals render only on the separate report');
 		if ($bank) {
@@ -214,7 +225,13 @@ foreach (array(true, false) as $bank) {
 			checkMatchBankView($xpath->query('//a[contains(@href,"/compta/bank/line.php?rowid=501")]')->length === 1, 'Owned bank movements link to the native bank line');
 			checkMatchBankView(strpos($html, 'ST&lt;&amp;&quot;1') !== false, 'Statement references must be escaped');
 			checkMatchBankView(strpos($html, '1 of 2 recorded payments reconciled') !== false, 'Progress uses recorded payment counts');
-			checkMatchBankView($xpath->query('//form[@id="searchFormList"]/input[@name="search_view"]')->length === 1, 'Searching, paging and page-size changes keep the selected view');
+			checkMatchBankView($xpath->query('//select[@name="search_view" and @form="searchFormList"]')->length === 1, 'Searching, paging and page-size changes keep the selected native view');
+			checkMatchBankView($xpath->query('//form[@id="searchFormList"]/input[@name="search_status" and @value="all"]')->length === 1, 'The selected fiscal tab belongs to the native GET paging form');
+			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary") and not(@open)]')->length === 1, 'The summary starts collapsed');
+			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary")]//a[contains(@class,"krea-summary-card")]')->length === 5, 'The collapsed summary retains every existing metric and card link');
+			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary")]//div[contains(@class,"krea-source-counts")]')->length === 1, 'Loaded-source counts are contained in the summary');
+			checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]//span[contains(@class,"krea-fiscal-badge")]/parent::td/div[contains(@class,"krea-at-id-cell")]')->length === 2, 'Each fiscal state stays with its AT document after removing the dedicated column');
+			checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]/tr[contains(@class,"liste_titre")]/th[text()="Status"]')->length === 0, 'The separate report has no redundant fiscal status header');
 			$noPaymentHref = $xpath->query('//a[contains(@class,"krea-summary-card")]')->item(2)->getAttribute('href');
 			checkMatchBankView(strpos($noPaymentHref, 'search_bank_status=no_payment') !== false && strpos($noPaymentHref, 'search_view=') === false, 'Card targets clear views that would empty their list');
 			checkMatchBankView(strpos($html, 'search_bank_status') !== false && strpos($xpath->query('//input[@name="search_bank_status" and @type="hidden"]')->item(0)->getAttribute('value'), 'all') === 0, 'Inline forms carry the bank list state');
@@ -225,11 +242,12 @@ list($failedHtml) = renderMatchBankView(true, true, true);
 checkMatchBankView(strpos($failedHtml, '>Unavailable</span>') !== false && strpos($failedHtml, '>0.00</td>') === false, 'Query failures must not display successful zero amounts');
 checkMatchBankView(strpos($failedHtml, 'btnTitle refused') !== false, 'Export is disabled while bank evidence is unavailable');
 $failedXpath = matchBankViewXPath($failedHtml);
+checkMatchBankView($failedXpath->query('//*[contains(@class,"error") and not(ancestor::details)]')->length === 1, 'A failed bank lookup stays visibly reported outside the collapsed summary');
 foreach (array(0, 1, 2) as $cardIndex) {
 	checkMatchBankView($failedXpath->query('//span[@class="krea-summary-value"]')->item($cardIndex)->textContent === 'Unavailable', 'Failed lookups never show bank card values as zero: ' . $cardIndex);
 	checkMatchBankView(strpos($failedXpath->query('//a[contains(@class,"krea-summary-card")]')->item($cardIndex)->textContent, '0 of 0') === false, 'Failed lookups never show bank card subtitles as zero: ' . $cardIndex);
 }
-foreach ($failedXpath->query('//a[contains(@class,"krea-view-tab")]') as $tabIndex => $tab) {
+foreach ($failedXpath->query('//select[@id="krea-bank-view"]/option') as $tabIndex => $tab) {
 	checkMatchBankView(($tabIndex === 3) === (strpos($tab->textContent, 'Unavailable') === false), 'Failed lookups mark bank-derived view counts unavailable');
 }
 list($duplicateHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array('duplicate' => true));
@@ -249,7 +267,7 @@ list($awaitingHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, a
 checkMatchBankView(substr_count($awaitingHtml, '>SYNTHETIC-11<') === 1 && substr_count($awaitingHtml, '>SYNTHETIC-12<') === 0, 'Awaiting view lists only invoices with pending recorded payments');
 list($attentionHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array('searchView' => 'attention'));
 $attentionXpath = matchBankViewXPath($attentionHtml);
-checkMatchBankView($attentionXpath->query('//a[contains(@class,"krea-view-tab") and @aria-current="page"]')->item(0)->textContent === 'Needs attention 2', 'Needs attention counts discrepancies, missing documents and pending bank evidence');
+checkMatchBankView($attentionXpath->query('//select[@id="krea-bank-view"]/option[@selected]')->item(0)->textContent === 'Needs attention (2)', 'Needs attention counts discrepancies, missing documents and pending bank evidence');
 list($accountHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array('searchBankAccount' => 99));
 checkMatchBankView(strpos($accountHtml, '>SYNTHETIC-1') === false, 'Bank account filter excludes invoices without that account');
 list($selectedAccountHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array('searchBankAccount' => 7, 'searchSent' => 'yes'));
@@ -268,7 +286,53 @@ parse_str(parse_url($selectedAccountCards->item(0)->getAttribute('href'), PHP_UR
 checkMatchBankView(($reconciledCardQuery['search_bank_status'] ?? '') === 'has_reconciled' && !isset($reconciledCardQuery['search_view']), 'The reconciled amount card selects all contributing invoices including partial reconciliation');
 list($hasReconciledHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array('searchBankStatus' => 'has_reconciled'));
 checkMatchBankView(strpos($hasReconciledHtml, '>SYNTHETIC-11<') !== false && strpos($hasReconciledHtml, '>SYNTHETIC-12<') !== false, 'The contributing-payment filter includes partial and fully reconciled invoices');
-checkMatchBankView(matchBankViewXPath($hasReconciledHtml)->query('//a[contains(@class,"krea-view-tab")]')->length === 4, 'The contributing-payment filter does not add another work-queue view');
+checkMatchBankView(matchBankViewXPath($hasReconciledHtml)->query('//select[@id="krea-bank-view"]/option')->length === 4, 'The contributing-payment filter does not add another work-queue view');
+
+list($tabStateHtml) = renderMatchBankView(true, true, false, 2, 'en_US', true, array(
+	'searchStatus' => 'manual', 'firstFiscalStatus' => 'manual', 'searchView' => 'awaiting',
+	'searchBankStatus' => 'partial', 'searchBankAccount' => 7, 'searchSent' => 'no',
+	'searchSupplier' => 'Synthetic', 'searchVat' => '123', 'searchRef' => 'LONG',
+	'searchAmount' => '100', 'searchDolRef' => 'SYNTHETIC', 'searchNote' => '',
+	'dateStart' => '2026-01-01', 'dateEnd' => '2026-12-31',
+), 'bank');
+$tabStateXpath = matchBankViewXPath($tabStateHtml);
+checkMatchBankView($tabStateXpath->query('//nav[contains(@class,"krea-fiscal-tabs")]/a[@aria-current="page"]')->item(0)->textContent === 'Manual', 'Exactly the active fiscal tab is marked for assistive technology');
+checkMatchBankView($tabStateXpath->query('//form[@id="searchFormList"]/input[@name="search_status"]')->item(0)->getAttribute('value') === 'manual', 'Native paging carries the active fiscal tab');
+checkMatchBankView($tabStateXpath->query('//select[@name="search_view"]/option[@selected]')->item(0)->getAttribute('value') === 'awaiting', 'The bank view is visibly selected beside fiscal tabs');
+foreach ($tabStateXpath->query('//nav[contains(@class,"krea-fiscal-tabs")]/a') as $index => $tab) {
+	$query = array();
+	parse_str(parse_url($tab->getAttribute('href'), PHP_URL_QUERY), $query);
+	checkMatchBankView(($query['search_status'] ?? 'all') === array('all', 'matched', 'manual', 'missing', 'discrepancy')[$index] && $query['page'] === '0', 'Fiscal tabs retain all five existing status contracts and reset pagination');
+	foreach (array('mainmenu' => 'bank', 'leftmenu' => 'kreataxbankreport_bank', 'search_view' => 'awaiting', 'search_bank_status' => 'partial', 'search_bank_account' => '7', 'search_sent' => 'no', 'search_supplier' => 'Synthetic', 'search_vat' => '123', 'search_ref' => 'LONG', 'search_amount' => '100', 'search_dol_ref' => 'SYNTHETIC', 'date_start' => '2026-01-01', 'date_end' => '2026-12-31', 'sortfield' => 'at_date', 'sortorder' => 'DESC', 'limit' => '2') as $key => $value) {
+		checkMatchBankView(($query[$key] ?? null) === $value, 'Changing the fiscal tab preserves list context: ' . $key);
+	}
+}
+
+$reportSource = file_get_contents(__DIR__ . '/../match.php');
+$resetStart = strpos($reportSource, '// Remove-filter / new-search resets to page 0');
+$resetEnd = strpos($reportSource, '// $param', $resetStart);
+foreach (array(true, false) as $isBankReconciliationReport) {
+	$GLOBALS['matchBankRequest'] = array('button_removefilter' => '1');
+	$searchStatus = 'manual'; $searchView = 'awaiting'; $page = 9;
+	$searchSupplier = $searchVat = $searchRef = $searchAmount = $searchDolRef = $searchNote = 'clear me';
+	$searchBankStatus = 'partial'; $searchBankAccount = 7; $searchSent = 'yes';
+	eval(substr($reportSource, $resetStart, $resetEnd - $resetStart));
+	checkMatchBankView($searchStatus === ($isBankReconciliationReport ? 'manual' : 'all') && $searchView === ($isBankReconciliationReport ? 'awaiting' : 'all'), 'Removing filters preserves separate-report navigation and retains original fiscal reset behavior');
+	checkMatchBankView($page === 0 && $searchSupplier === '' && $searchVat === '' && $searchRef === '' && $searchAmount === '' && $searchDolRef === '' && $searchNote === '' && $searchBankStatus === 'all' && $searchBankAccount === 0 && $searchSent === 'all', 'Removing filters clears header filters and restarts native paging');
+}
+$GLOBALS['matchBankRequest'] = array();
+
+foreach (array(array(), array('searchStatus' => 'missing'), array('searchStatus' => 'manual', 'firstFiscalStatus' => 'manual'), array('searchStatus' => 'discrepancy', 'duplicate' => true), array('searchBankAccount' => 99), array('duplicate' => true), array('searchView' => 'reconciled')) as $case) {
+	foreach (array(true, false) as $accounting) {
+		list($caseHtml) = renderMatchBankView(true, $accounting, false, 0, 'en_US', true, $case);
+		$caseXpath = matchBankViewXPath($caseHtml);
+		foreach ($caseXpath->query('//table[@id="kreatax-match-table"]/tr') as $row) {
+			$span = 0;
+			foreach ($caseXpath->query('./td|./th', $row) as $cell) { $span += max(1, (int) $cell->getAttribute('colspan')); }
+			checkMatchBankView($span === 10 + ($accounting ? 1 : 0), 'Header filters, data, expanded payment details and page totals align across seven result variants');
+		}
+	}
+}
 foreach (kreataxmatchBankStatuses() as $status => $definition) {
 	checkMatchBankView(strpos(kreataxmatchBankStatusCell($status === 'no_invoice' ? null : array('status' => $status)), 'badge ') !== false, 'Every evidence state must render a labelled badge: ' . $status);
 }
@@ -335,10 +399,10 @@ checkMatchBankView(strpos($portugueseHtml, 'Reconciliação bancária (EUR)') !=
 checkMatchBankView(strpos($portugueseHtml, '<title>' . $langs->trans('KreaTaxMatchBankReportTitle') . '</title>') !== false, 'Separate report title is translated in European Portuguese');
 list($fiscalOnlyHtml, $fiscalOnlyIds) = renderMatchBankView(false, true, false, 0, 'en_US', false);
 checkMatchBankView($fiscalOnlyIds === array() && matchBankViewXPath($fiscalOnlyHtml)->query('//th[contains(@class,"krea-bank-heading")]')->length === 0, 'Fiscal readers retain the original report without bank permissions');
-checkMatchBankView(matchBankViewXPath($fiscalOnlyHtml)->query('//nav/a')->length === 3, 'Fiscal-only readers retain their original three operational tabs');
+checkMatchBankView(matchBankViewXPath($fiscalOnlyHtml)->query('//nav[@data-selected]/a')->length === 3, 'Fiscal-only readers retain their original three operational tabs');
 list($bankMenuHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array(), 'bank');
 $bankMenuXpath = matchBankViewXPath($bankMenuHtml);
-checkMatchBankView($bankMenuXpath->query('//nav/a')->length === 4 && $bankMenuXpath->query('//nav/a[contains(@href,"bankreconciliation.php")]')->length === 1, 'The Bank entry retains the shared four tabs with one bank report tab');
+checkMatchBankView($bankMenuXpath->query('//nav[@data-selected]/a')->length === 4 && $bankMenuXpath->query('//nav[@data-selected]/a[contains(@href,"bankreconciliation.php")]')->length === 1, 'The Bank entry retains the shared four tabs with one bank report tab');
 checkMatchBankView($bankMenuXpath->query('//nav')->item(0)->getAttribute('data-selected') === 'bankreport', 'The Bank entry selects the same bank report tab');
 foreach ($bankMenuXpath->query('//input[@name="mainmenu"]') as $input) {
 	checkMatchBankView($input->getAttribute('value') === 'bank', 'Bank report search and inline actions preserve the Bank main menu');
@@ -346,12 +410,12 @@ foreach ($bankMenuXpath->query('//input[@name="mainmenu"]') as $input) {
 foreach ($bankMenuXpath->query('//input[@name="leftmenu"]') as $input) {
 	checkMatchBankView($input->getAttribute('value') === 'kreataxbankreport_bank', 'Bank report search and inline actions preserve the distinct Bank left-menu entry');
 }
-foreach ($bankMenuXpath->query('//nav/a[contains(@href,"bankreconciliation.php")]|//a[contains(@class,"krea-summary-card")]|//a[contains(@class,"krea-view-tab")]|//a[contains(@href,"action=export_csv")]') as $link) {
+foreach ($bankMenuXpath->query('//nav[@data-selected]/a[contains(@href,"bankreconciliation.php")]|//a[contains(@class,"krea-summary-card")]|//a[contains(@class,"krea-view-tab")]|//a[contains(@href,"action=export_csv")]') as $link) {
 	$linkQuery = array();
 	parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $linkQuery);
 	checkMatchBankView(($linkQuery['mainmenu'] ?? '') === 'bank' && ($linkQuery['leftmenu'] ?? '') === 'kreataxbankreport_bank', 'Bank report tab, filters, summary cards and CSV links stay in the Bank menu');
 }
-foreach ($bankMenuXpath->query('//nav/a[not(contains(@href,"bankreconciliation.php"))]') as $link) {
+foreach ($bankMenuXpath->query('//nav[@data-selected]/a[not(contains(@href,"bankreconciliation.php"))]') as $link) {
 	$linkQuery = array();
 	parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $linkQuery);
 	checkMatchBankView(($linkQuery['mainmenu'] ?? '') === 'billing' && ($linkQuery['leftmenu'] ?? '') === 'kreataxmatch', 'The original fiscal tabs keep their existing Billing routes from Bank context');

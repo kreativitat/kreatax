@@ -339,6 +339,14 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- The separate bank report keeps fiscal `search_status` navigation (`all`,
+  `matched`, `manual`, `missing`, `discrepancy`) distinct from its bank-view
+  selector and bank-state filters. Resetting header filters retains both active
+  navigation choices and restarts paging. Its summary is a collapsed native
+  disclosure; preserve the complete metrics/card links and keep errors visible.
+  Fiscal badges belong with AT documents, without a duplicate status column.
+  Keep this presentation isolated behind the server-defined report flag so the
+  original fiscal report remains unchanged.
 - 2026-11-11: Version 1.28.2 also exposes the same read-only fiscal and bank
   report under the native Bank left menu (`kreataxbankreport_bank`). Keep its
   permissions identical to Billing, preserve Bank context through the report's
