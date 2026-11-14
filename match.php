@@ -1241,8 +1241,11 @@ if ($showBankReconciliationColumns) {
 
 print load_fiche_titre($title, '', 'generic');
 
-$head = kreataxmatchPrepareHead($mainmenu);
-print dol_get_fiche_head($head, $isBankReconciliationReport ? 'bankreport' : 'dashboard', $title, 0, 'generic');
+$showModuleTabs = !$isBankReconciliationReport || $mainmenu !== 'bank';
+if ($showModuleTabs) {
+	$head = kreataxmatchPrepareHead($mainmenu);
+	print dol_get_fiche_head($head, $isBankReconciliationReport ? 'bankreport' : 'dashboard', $title, 0, 'generic');
+}
 
 if ($listReady) {
 	// -----------------------------------------------------------------------
@@ -1952,6 +1955,8 @@ jQuery(function ($) {
 });
 </script>';
 
-print dol_get_fiche_end();
+if ($showModuleTabs) {
+	print dol_get_fiche_end();
+}
 llxFooter();
 $db->close();

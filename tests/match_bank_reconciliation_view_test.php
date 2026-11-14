@@ -19,11 +19,12 @@ function llxHeader(...$args) { print '<!doctype html><html><head><meta charset="
 function llxFooter() { print '</body></html>'; }
 function load_fiche_titre($title, ...$args) { return '<h1>' . dol_escape_htmltag($title) . '</h1>'; }
 function dol_get_fiche_head($head, $selected, ...$args) {
+	$GLOBALS['matchBankFicheCalls']['head']++;
 	$html = '<nav data-selected="' . dol_escape_htmltag($selected) . '">';
 	foreach ($head as $tab) { $html .= '<a href="' . dol_escape_htmltag($tab[0]) . '">' . dol_escape_htmltag($tab[1]) . '</a>'; }
 	return $html . '</nav>';
 }
-function dol_get_fiche_end() { return ''; }
+function dol_get_fiche_end() { $GLOBALS['matchBankFicheCalls']['end']++; return ''; }
 function newToken() { return 'synthetic-token'; }
 function setEventMessages($message, ...$args) { print '<div class="error">' . dol_escape_htmltag($message) . '</div>'; }
 function dol_syslog(...$args) {}
@@ -145,9 +146,10 @@ function renderMatchBankView($bankReport = true, $showAccounting = true, $fail =
 	eval(substr($source, $urlStart, $urlEnd - $urlStart));
 	$viewStart = strpos($source, "\n// List computation\n");
 	if ($viewStart === false) { throw new RuntimeException('Report list entry point missing'); }
+	$GLOBALS['matchBankFicheCalls'] = array('head' => 0, 'end' => 0);
 	ob_start();
 	eval(substr($source, $viewStart));
-	return array(ob_get_clean(), $service->requested);
+	return array(ob_get_clean(), $service->requested, $GLOBALS['matchBankFicheCalls']);
 }
 
 function checkMatchBankView($condition, $message)
@@ -401,10 +403,11 @@ checkMatchBankView(strpos($portugueseHtml, '<title>' . $langs->trans('KreaTaxMat
 list($fiscalOnlyHtml, $fiscalOnlyIds) = renderMatchBankView(false, true, false, 0, 'en_US', false);
 checkMatchBankView($fiscalOnlyIds === array() && matchBankViewXPath($fiscalOnlyHtml)->query('//th[contains(@class,"krea-bank-heading")]')->length === 0, 'Fiscal readers retain the original report without bank permissions');
 checkMatchBankView(matchBankViewXPath($fiscalOnlyHtml)->query('//nav[@data-selected]/a')->length === 3, 'Fiscal-only readers retain their original three operational tabs');
-list($bankMenuHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array(), 'bank');
+list($bankMenuHtml, , $bankMenuFicheCalls) = renderMatchBankView(true, true, false, 0, 'en_US', true, array(), 'bank');
 $bankMenuXpath = matchBankViewXPath($bankMenuHtml);
-checkMatchBankView($bankMenuXpath->query('//nav[@data-selected]/a')->length === 4 && $bankMenuXpath->query('//nav[@data-selected]/a[contains(@href,"bankreconciliation.php")]')->length === 1, 'The Bank entry retains the shared four tabs with one bank report tab');
-checkMatchBankView($bankMenuXpath->query('//nav')->item(0)->getAttribute('data-selected') === 'bankreport', 'The Bank entry selects the same bank report tab');
+checkMatchBankView($bankMenuXpath->query('//nav[@data-selected]')->length === 0, 'The Bank entry omits module navigation tabs');
+checkMatchBankView($bankMenuFicheCalls === array('head' => 0, 'end' => 0), 'The Bank entry omits both native fiche wrappers together');
+checkMatchBankView($bankMenuXpath->query('//nav[contains(@class,"krea-fiscal-tabs")]/a')->length === 5, 'The Bank entry retains all five fiscal status tabs');
 foreach ($bankMenuXpath->query('//input[@name="mainmenu"]') as $input) {
 	checkMatchBankView($input->getAttribute('value') === 'bank', 'Bank report search and inline actions preserve the Bank main menu');
 }
@@ -416,11 +419,12 @@ foreach ($bankMenuXpath->query('//nav[@data-selected]/a[contains(@href,"bankreco
 	parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $linkQuery);
 	checkMatchBankView(($linkQuery['mainmenu'] ?? '') === 'bank' && ($linkQuery['leftmenu'] ?? '') === 'kreataxbankreport_bank', 'Bank report tab, filters, summary cards and CSV links stay in the Bank menu');
 }
-foreach ($bankMenuXpath->query('//nav[@data-selected]/a[not(contains(@href,"bankreconciliation.php"))]') as $link) {
-	$linkQuery = array();
-	parse_str(parse_url($link->getAttribute('href'), PHP_URL_QUERY), $linkQuery);
-	checkMatchBankView(($linkQuery['mainmenu'] ?? '') === 'billing' && ($linkQuery['leftmenu'] ?? '') === 'kreataxmatch', 'The original fiscal tabs keep their existing Billing routes from Bank context');
+foreach (array(true, false) as $bankMode) {
+	list($billingHtml, , $billingFicheCalls) = renderMatchBankView($bankMode);
+	checkMatchBankView(matchBankViewXPath($billingHtml)->query('//nav[@data-selected]/a')->length === 4 && $billingFicheCalls === array('head' => 1, 'end' => 1), 'Both Billing reports retain their module tabs and balanced native fiche wrapper');
 }
+list($originalBankContextHtml, , $originalBankFicheCalls) = renderMatchBankView(false, true, false, 0, 'en_US', true, array(), 'bank');
+checkMatchBankView(matchBankViewXPath($originalBankContextHtml)->query('//nav[@data-selected]/a')->length === 4 && $originalBankFicheCalls === array('head' => 1, 'end' => 1), 'A Bank query parameter alone cannot remove the original fiscal report tabs');
 $bankDenied = false;
 try { renderMatchBankView(true, true, false, 0, 'en_US', false); } catch (RuntimeException $e) { $bankDenied = $e->getMessage() === 'Access denied'; }
 checkMatchBankView($bankDenied, 'Direct access to the separate bank report requires native bank read permission');

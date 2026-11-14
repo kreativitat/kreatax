@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.28.5] - 2026-11-14
+
+### Changed
+- Remove module navigation tabs from the fiscal and bank report in the Bank menu, retaining fiscal status tabs, native list controls and the existing Billing navigation. No schema or data migration is required.
+
 ## [1.28.4] - 2026-11-14
 
 ### Fixed

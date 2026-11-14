@@ -9,7 +9,10 @@ from KreaTax's “Fiscal and bank reconciliation report” entry under Billing /
 Supplier invoices (pt_PT: “Relatório fiscal e bancário”), and since version
 1.28.2 from the Bank left menu. Both entries use the same report and read
 permissions; opening it from Bank preserves that menu through filtering,
-paging, sorting, export and redirects. Since version 1.28.0
+paging, sorting, export and redirects. Since version 1.28.5, the Bank entry
+omits the module navigation tabs; Billing retains the shared four-tab header.
+The fiscal status tabs and list controls remain available in both contexts.
+Since version 1.28.0
 it is a read-only work-queue report over the fiscal data. Version 1.28.3 keeps
 the list immediately accessible:
 
@@ -179,6 +182,10 @@ copies outside the webroot. No module activation, menu registration, schema,
 data or scheduler change is required. Roll back the same four files together.
 Version 1.28.4 uses the same file set to give row controls an explicit Actions
 translation; native calendar-event wording is not appropriate for these controls.
+Version 1.28.5 deploys only `match.php` and
+`core/modules/modKreaTax.class.php` to remove module tabs from the Bank entry.
+Back up and roll back those two files together; no menu refresh, module
+activation, schema, data or scheduler change is required.
 
 For the initial 1.27.x install, deploy `bankreconciliation.php` and
 `scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused

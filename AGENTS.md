@@ -339,6 +339,9 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- The Bank-menu fiscal and bank report omits module navigation tabs and their
+  native fiche wrapper. Keep both wrapper calls paired. Billing retains the
+  shared module tabs; fiscal status tabs and list controls remain in both views.
 - The separate bank report keeps fiscal `search_status` navigation (`all`,
   `matched`, `manual`, `missing`, `discrepancy`) distinct from its bank-view
   selector and bank-state filters. Resetting header filters retains both active
