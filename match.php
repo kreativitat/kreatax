@@ -1278,7 +1278,7 @@ if ($listReady) {
 	// -----------------------------------------------------------------------
 	$listMoreHtmlRight = '';
 	if ($showBankReconciliationColumns) {
-		print '<details class="krea-bank-summary"><summary>' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankSummary')) . '</summary>';
+		print '<details class="krea-bank-summary" open><summary>' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankSummary')) . '</summary>';
 		print '<div class="krea-source-counts opacitymedium">'
 			. $langs->trans('KreaTaxMatchSupplierInvoicesLoaded', (int) $invoiceCount) . ' &middot; '
 			. $langs->trans('KreaTaxMatchDocumentsStored', (int) $documentsCount) . '</div>';

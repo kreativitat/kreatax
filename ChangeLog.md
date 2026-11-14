@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.28.6] - 2026-11-14
+
+### Changed
+- Open the fiscal and bank report summary by default, retaining its native collapse control and all existing totals. No schema or data migration is required.
+
 ## [1.28.5] - 2026-11-14
 
 ### Changed

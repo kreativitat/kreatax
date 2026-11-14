@@ -20,7 +20,8 @@ the list immediately accessible:
   Discrepancy (`search_status`). Changing a status restarts page zero and
   preserves the other filters, dates, sort order, page size and menu context.
   Removing header filters retains the active fiscal status and bank view.
-- A native Summary disclosure starts collapsed. It contains all existing
+- A native Summary disclosure starts open since version 1.28.6 and can be
+  collapsed manually. It contains all existing
   summary cards, source counts, recorded-payment progress and scope help.
   Lookup errors and missing-source warnings remain visible outside it.
 
@@ -186,6 +187,8 @@ Version 1.28.5 deploys only `match.php` and
 `core/modules/modKreaTax.class.php` to remove module tabs from the Bank entry.
 Back up and roll back those two files together; no menu refresh, module
 activation, schema, data or scheduler change is required.
+Version 1.28.6 uses the same two-file deployment to start the summary open;
+the existing native disclosure remains available for collapsing it.
 
 For the initial 1.27.x install, deploy `bankreconciliation.php` and
 `scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused

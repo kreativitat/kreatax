@@ -345,7 +345,7 @@ Respect existing naming and directory structure:
 - The separate bank report keeps fiscal `search_status` navigation (`all`,
   `matched`, `manual`, `missing`, `discrepancy`) distinct from its bank-view
   selector and bank-state filters. Resetting header filters retains both active
-  navigation choices and restarts paging. Its summary is a collapsed native
+  navigation choices and restarts paging. Its summary is an initially open native
   disclosure; preserve the complete metrics/card links and keep errors visible.
   Fiscal badges belong with AT documents, without a duplicate status column.
   Keep this presentation isolated behind the server-defined report flag so the

@@ -229,8 +229,8 @@ foreach (array(true, false) as $bank) {
 			checkMatchBankView(strpos($html, '1 of 2 recorded payments reconciled') !== false, 'Progress uses recorded payment counts');
 			checkMatchBankView($xpath->query('//select[@name="search_view" and @form="searchFormList"]')->length === 1, 'Searching, paging and page-size changes keep the selected native view');
 			checkMatchBankView($xpath->query('//form[@id="searchFormList"]/input[@name="search_status" and @value="all"]')->length === 1, 'The selected fiscal tab belongs to the native GET paging form');
-			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary") and not(@open)]')->length === 1, 'The summary starts collapsed');
-			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary")]//a[contains(@class,"krea-summary-card")]')->length === 5, 'The collapsed summary retains every existing metric and card link');
+			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary") and @open]')->length === 1, 'The summary starts open and retains its native disclosure control');
+			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary")]//a[contains(@class,"krea-summary-card")]')->length === 5, 'The summary retains every existing metric and card link');
 			checkMatchBankView($xpath->query('//details[contains(@class,"krea-bank-summary")]//div[contains(@class,"krea-source-counts")]')->length === 1, 'Loaded-source counts are contained in the summary');
 			checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]//span[contains(@class,"krea-fiscal-badge")]/parent::td/div[contains(@class,"krea-at-id-cell")]')->length === 2, 'Each fiscal state stays with its AT document after removing the dedicated column');
 			checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]/tr[contains(@class,"liste_titre")]/th[text()="Status"]')->length === 0, 'The separate report has no redundant fiscal status header');
@@ -244,7 +244,7 @@ list($failedHtml) = renderMatchBankView(true, true, true);
 checkMatchBankView(strpos($failedHtml, '>Unavailable</span>') !== false && strpos($failedHtml, '>0.00</td>') === false, 'Query failures must not display successful zero amounts');
 checkMatchBankView(strpos($failedHtml, 'btnTitle refused') !== false, 'Export is disabled while bank evidence is unavailable');
 $failedXpath = matchBankViewXPath($failedHtml);
-checkMatchBankView($failedXpath->query('//*[contains(@class,"error") and not(ancestor::details)]')->length === 1, 'A failed bank lookup stays visibly reported outside the collapsed summary');
+checkMatchBankView($failedXpath->query('//*[contains(@class,"error") and not(ancestor::details)]')->length === 1, 'A failed bank lookup stays visibly reported outside the summary');
 foreach (array(0, 1, 2) as $cardIndex) {
 	checkMatchBankView($failedXpath->query('//span[@class="krea-summary-value"]')->item($cardIndex)->textContent === 'Unavailable', 'Failed lookups never show bank card values as zero: ' . $cardIndex);
 	checkMatchBankView(strpos($failedXpath->query('//a[contains(@class,"krea-summary-card")]')->item($cardIndex)->textContent, '0 of 0') === false, 'Failed lookups never show bank card subtitles as zero: ' . $cardIndex);
