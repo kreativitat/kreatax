@@ -1,5 +1,10 @@
 # KreaTax ChangeLog
 
+## [1.28.7] - 2026-11-15
+
+### Changed
+- Make the fiscal and bank report consultation-only: remove matching controls and the Actions column, show notes and accountant flags without editors, reject write actions and prevent schema initialization on report reads. Preserve filters, pagination, export and the original fiscal editor. No schema or data migration is required.
+
 ## [1.28.6] - 2026-11-14
 
 ### Changed

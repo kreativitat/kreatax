@@ -339,6 +339,15 @@ Respect existing naming and directory structure:
 
 ## Architecture Decisions
 
+- `bankreconciliation.php` is strictly consultation-only in Bank and Billing.
+  Allow only default/view and CSV actions before constructing its service. Keep
+  `$canWrite` false, omit the Actions column and show existing notes/accountant
+  flags without mutation controls. Instantiate `KreaTaxMatchService($db, true)`:
+  report reads never initialize/upgrade storage and all service mutations are
+  denied. Missing storage reports an error. The original `match.php` editor
+  retains its writable default and permissions. Validate with
+  `tests/match_bank_report_readonly_test.php` and the actual-view suite.
+
 - The Bank-menu fiscal and bank report omits module navigation tabs and their
   native fiche wrapper. Keep both wrapper calls paired. Billing retains the
   shared module tabs; fiscal status tabs and list controls remain in both views.

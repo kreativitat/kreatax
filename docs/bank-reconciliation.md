@@ -41,7 +41,7 @@ the list immediately accessible:
   and All.
 - Filters for bank status, bank account (options come from accounts present in
   the current results) and sent to accountant, plus sorting by bank status.
-- An 11-column layout (10 when the accounting column is disabled). AT
+- A 10-column layout (9 when the accounting column is disabled). AT
   reference, AT id and a compact fiscal badge are stacked; supplier and NIF
   are stacked separately. The redundant fiscal status column/filter is removed
   only from this report. One bank status cell shows the badge, a recorded-payment-count
@@ -66,12 +66,21 @@ Nonbank retention settlements are never listed as payments. Bank line, account
 and statement appear only for accounts owned by the current company. A foreign
 payment exposes only the allocation amount owned by the current company.
 
-Both entry points share the existing fiscal controller, matcher and action
-handlers. Only the separate server entry point defines
+Both entry points share the existing fiscal controller and matcher. Since
+version 1.28.7, the separate report is strictly consultation-only in both Bank
+and Billing: only the empty/default, `view` and `export_csv` actions are allowed.
+All other actions, including forged save/delete GET, POST and AJAX requests,
+are denied before service initialization. The Actions column and manual-match
+selectors are absent; existing notes and accountant flags remain visible without
+edit controls. `KreaTaxMatchService($db, true)` prevents lazy schema changes and
+rejects all mutation methods. Missing or outdated storage produces a normal
+read error; report access never initializes or repairs it. The original
+`match.php` editor retains its existing permissions and write behavior. Only the
+separate server entry point defines
 `KREATAX_BANK_RECONCILIATION_REPORT`; no GET/POST parameter can enable bank
 columns on `match.php`. The separate report requires bank and supplier read
 permissions before any action. Its filters, paging, sorting and authorized
-inline fiscal updates retain the separate route on every redirect.
+consultation controls retain the separate route.
 
 These columns require an internal user with KreaTaxMatch read, native supplier
 invoice read and native bank read permissions. The service checks those rights
@@ -106,9 +115,10 @@ The design reference is the existing KreaTaxMatch report and the installed
 Dolibarr 24.0.2 UI documentation at `/admin/tools/ui/content/tables.php` and
 `/admin/tools/ui/components/badges.php`. Native supplier invoice list patterns
 come from `/fourn/facture/list.php`. Retain native title, tabs, pagination,
-filters, list classes and badges. The native `classforhorizontalscrolloftabs`
-page layout and scoped column widths preserve readable identifiers and manual
-actions inside the horizontally scrollable table while retaining the left menu.
+filters, list classes and badges. Consultation has no record-editing controls.
+The native `classforhorizontalscrolloftabs`
+page layout and scoped column widths preserve readable identifiers and bank
+evidence inside the horizontally scrollable table while retaining the left menu.
 Bank evidence loads for all searched invoices (chunks of 500 per query), not
 only the visible page, so filters, views, totals and sorting are correct across
 pages. The list is computed in the `// List computation` block of `match.php`
@@ -123,6 +133,9 @@ MariaDB fixture on `127.0.0.1:33318`, database `kreatax_bank_test`, with install
 Dolibarr source and no application bootstrap. Never point it at an installation
 database. `php tests/match_bank_reconciliation_view_test.php` renders the actual
 view with synthetic evidence and no database.
+`php tests/match_bank_report_readonly_test.php` exercises the real controller
+action gate and service with a SELECT-only adapter, including forged requests,
+all mutation methods, missing storage and the original writable default.
 The view suite covers fiscal tabs and retained bank views, native form
 association, reset behavior, original-mode presentation, all column spans,
 summary scope, failures, evidence and export. `--html bank en_US` and
@@ -189,6 +202,10 @@ Back up and roll back those two files together; no menu refresh, module
 activation, schema, data or scheduler change is required.
 Version 1.28.6 uses the same two-file deployment to start the summary open;
 the existing native disclosure remains available for collapsing it.
+Version 1.28.7 deploys `match.php`, `class/KreaTaxMatchService.class.php` and
+`core/modules/modKreaTax.class.php` together for consultation-only access.
+Back up and roll back all three files together. No schema, data, permission,
+menu or scheduler change is required; existing storage is read without upgrades.
 
 For the initial 1.27.x install, deploy `bankreconciliation.php` and
 `scripts/refresh_bank_report_menu.php` as well. Register the new descriptor menu through the focused

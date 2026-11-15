@@ -224,7 +224,7 @@ $db->connection->query("INSERT INTO ktbank_paiementfourn_facturefourn (fk_factur
 	(30,215,14,14,'EUR')");
 
 require_once __DIR__ . '/../class/KreaTaxMatchService.class.php';
-$service = new KreaTaxMatchService($db);
+$service = new KreaTaxMatchService($db, true);
 $conf->global->KREATAX_RETENTION_PAYMENT_MODE_CODE = 'KRET';
 $rows = $service->fetchSupplierInvoiceBankReconciliation(range(10, 30));
 

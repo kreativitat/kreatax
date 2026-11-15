@@ -38,12 +38,17 @@ class KreaTaxMatchService
 	 */
 	private $matcher;
 
+	/** @var bool Prevent both record mutations and lazy schema upgrades. */
+	private $readOnly;
+
 	/**
 	 * @param DoliDB $db
+	 * @param bool $readOnly Read existing storage without initialization or writes.
 	 */
-	public function __construct($db)
+	public function __construct($db, $readOnly = false)
 	{
 		$this->db = $db;
+		$this->readOnly = (bool) $readOnly;
 		$this->matcher = new KreaTaxMatchMatcher();
 	}
 
@@ -60,6 +65,7 @@ class KreaTaxMatchService
 	 */
 	public function syncAtDocuments(array $atDocuments, $dateFrom, $dateTo, $source = 'manual', $fkUser = 0)
 	{
+		$this->assertWritable();
 		$this->ensureStorageSchema();
 
 		$now = $this->db->idate(dol_now());
@@ -541,6 +547,7 @@ class KreaTaxMatchService
 	 */
 	public function saveManualMatch($documentRowId, $invoiceRowId, $fkUser = 0, $note = '')
 	{
+		$this->assertWritable();
 		$this->ensureStorageSchema();
 
 		$documentRowId = (int) $documentRowId;
@@ -610,6 +617,7 @@ class KreaTaxMatchService
 	 */
 	public function saveDocumentNote($documentRowId, $note = '', $fkUser = 0)
 	{
+		$this->assertWritable();
 		$this->ensureStorageSchema();
 
 		$documentRowId = (int) $documentRowId;
@@ -679,6 +687,7 @@ class KreaTaxMatchService
 	 */
 	public function saveDocumentSentToAccountant($documentRowId, $sentToAccountant = 0)
 	{
+		$this->assertWritable();
 		$this->ensureStorageSchema();
 
 		$documentRowId = (int) $documentRowId;
@@ -732,6 +741,7 @@ class KreaTaxMatchService
 	 */
 	public function deleteManualMatch($documentRowId)
 	{
+		$this->assertWritable();
 		$this->ensureStorageSchema();
 
 		$documentRowId = (int) $documentRowId;
@@ -1075,6 +1085,7 @@ class KreaTaxMatchService
 	 */
 	public function createDraftFromAtDocument($user, array $atDocument)
 	{
+		$this->assertWritable();
 		$normalized = $this->matcher->normalizeAtDocument($atDocument);
 		if ($normalized['supplier_vat'] === '' || $normalized['supplier_ref'] === '') {
 			throw new Exception('Cannot create draft: AT document has no supplier VAT and/or supplier invoice reference.');
@@ -1519,6 +1530,13 @@ class KreaTaxMatchService
 		return '';
 	}
 
+	private function assertWritable()
+	{
+		if ($this->readOnly) {
+			throw new LogicException('This KreaTaxMatch service is read-only.');
+		}
+	}
+
 	/**
 	 * Ensure persistence tables exist for upgraded environments where module was already enabled.
 	 *
@@ -1527,7 +1545,8 @@ class KreaTaxMatchService
 	 */
 	private function ensureStorageSchema()
 	{
-		if (self::$schemaChecked) {
+		// Missing or outdated storage is reported by the SELECT; consultation never upgrades it.
+		if ($this->readOnly || self::$schemaChecked) {
 			return;
 		}
 

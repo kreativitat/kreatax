@@ -106,7 +106,7 @@ function renderMatchBankView($bankReport = true, $showAccounting = true, $fail =
 	$reportLeftmenu = $bankReport ? ($mainmenu === 'bank' ? 'kreataxbankreport_bank' : 'kreataxbankreport') : 'kreataxmatch';
 	$reportTitleKey = $bankReport ? 'KreaTaxMatchBankReportTitle' : 'KreaTaxMatchDashboardTitle';
 	$showAccountingColumn = $showAccounting;
-	$canWrite = true;
+	$canWrite = !$isBankReconciliationReport && $user->hasRight('kreatax', 'match', 'write');
 	$leftmenu = $reportLeftmenu; $dateStart = ''; $dateEnd = '';
 	$searchStatus = 'all'; $searchSupplier = ''; $searchVat = ''; $searchRef = ''; $searchAmount = ''; $searchDolRef = ''; $searchNote = '';
 	$searchBankStatus = 'all'; $searchBankAccount = 0; $searchSent = 'all'; $searchView = 'all';
@@ -127,6 +127,11 @@ function renderMatchBankView($bankReport = true, $showAccounting = true, $fail =
 			'supplier_vat' => '123456789', 'supplier_ref' => str_repeat('LONGREF', 12),
 			'invoice_date' => '2026-11-' . (10 - $index), 'total_ttc' => '100.00'),
 			'dolibarr' => $invoiceId ? array('rowid' => $invoiceId, 'ref' => 'SYNTHETIC-' . $invoiceId) : array());
+	}
+	if (!empty($bankFilters['consultationEvidence'])) {
+		$matchResult['rows'][0]['manual_match'] = true;
+		$matchResult['rows'][0]['manual_match_note'] = '<b>Reviewed note</b>';
+		$matchResult['rows'][0]['at']['sent_to_accountant'] = 1;
 	}
 	if ($duplicateFirstDocument) {
 		$copy = $matchResult['rows'][0];
@@ -177,7 +182,7 @@ foreach (array(true, false) as $bank) {
 	foreach (array(true, false) as $accounting) {
 		list($html, $ids) = renderMatchBankView($bank, $accounting);
 		$xpath = matchBankViewXPath($html);
-		$expected = 10 + ($accounting ? 1 : 0);
+		$expected = ($bank ? 9 : 10) + ($accounting ? 1 : 0);
 		checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]/colgroup/col')->length === $expected, 'Column definitions must follow permissions/accounting toggle');
 		foreach ($xpath->query('//table[@id="kreatax-match-table"]/tr') as $row) {
 			$span = 0;
@@ -187,6 +192,10 @@ foreach (array(true, false) as $bank) {
 			checkMatchBankView($span === $expected, 'Filters, headers, rows, details and totals must span every column');
 		}
 		checkMatchBankView($ids === ($bank ? array(11, 12) : array()), 'Bank evidence covers every searched matched invoice, never unmatched documents');
+		checkMatchBankView(($xpath->query('//form[translate(@method,"post","POST")="POST"]')->length === 0) === $bank, 'The report has no record mutation forms; the original fiscal editor retains them');
+		checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]//input[@type="checkbox" and not(@disabled)]')->length === ($bank ? 0 : ($accounting ? 2 : 0)), 'Accountant flags cannot be changed in consultation');
+		checkMatchBankView(($xpath->query('//col[@class="krea-col-action"]')->length === 0) === $bank, 'Only the consultation report removes the Actions column');
+		checkMatchBankView(($xpath->query('//button[contains(@class,"krea-note-edit-toggle")]|//select[@name="invoice_rowid"]')->length === 0) === $bank, 'Notes and manual matches are editable only in the original fiscal workspace');
 		checkMatchBankView($xpath->query('//form//form')->length === 0, 'Inline POST forms must stay outside the GET list form');
 		checkMatchBankView($xpath->query('//input[@name="search_supplier" and @form="searchFormList"]')->length === 1, 'External filters must retain GET form association');
 		checkMatchBankView(strpos($html, '<img src=x') === false && strpos($html, 'PAY<b>201') === false, 'Bank account and payment references must be escaped');
@@ -236,9 +245,16 @@ foreach (array(true, false) as $bank) {
 			checkMatchBankView($xpath->query('//table[@id="kreatax-match-table"]/tr[contains(@class,"liste_titre")]/th[text()="Status"]')->length === 0, 'The separate report has no redundant fiscal status header');
 			$noPaymentHref = $xpath->query('//a[contains(@class,"krea-summary-card")]')->item(2)->getAttribute('href');
 			checkMatchBankView(strpos($noPaymentHref, 'search_bank_status=no_payment') !== false && strpos($noPaymentHref, 'search_view=') === false, 'Card targets clear views that would empty their list');
-			checkMatchBankView(strpos($html, 'search_bank_status') !== false && strpos($xpath->query('//input[@name="search_bank_status" and @type="hidden"]')->item(0)->getAttribute('value'), 'all') === 0, 'Inline forms carry the bank list state');
+			checkMatchBankView($xpath->query('//select[@name="search_bank_status" and @form="searchFormList"]')->length === 1, 'Consultation retains the bank-state GET filter');
 		}
 	}
+}
+foreach (array('bank', 'billing') as $context) {
+	list($consultationHtml) = renderMatchBankView(true, true, false, 0, 'en_US', true, array('consultationEvidence' => true), $context);
+	$consultationXpath = matchBankViewXPath($consultationHtml);
+	checkMatchBankView($consultationXpath->query('//form[translate(@method,"post","POST")="POST"]')->length === 0, 'Bank and Billing reports cannot edit a stored manual match');
+	checkMatchBankView($consultationXpath->query('//td[contains(@class,"krea-note-cell")]//button|//td[contains(@class,"krea-note-cell")]//input')->length === 0 && strpos($consultationHtml, '&lt;b&gt;Reviewed note&lt;/b&gt;') !== false, 'Stored notes remain visible and escaped without an editor');
+	checkMatchBankView($consultationXpath->query('//td[contains(@class,"krea-sent-cell")]/input[@checked and @disabled]')->length === 1, 'Existing accountant delivery state remains visible and immutable');
 }
 list($failedHtml) = renderMatchBankView(true, true, true);
 checkMatchBankView(strpos($failedHtml, '>Unavailable</span>') !== false && strpos($failedHtml, '>0.00</td>') === false, 'Query failures must not display successful zero amounts');
@@ -331,7 +347,7 @@ foreach (array(array(), array('searchStatus' => 'missing'), array('searchStatus'
 		foreach ($caseXpath->query('//table[@id="kreatax-match-table"]/tr') as $row) {
 			$span = 0;
 			foreach ($caseXpath->query('./td|./th', $row) as $cell) { $span += max(1, (int) $cell->getAttribute('colspan')); }
-			checkMatchBankView($span === 10 + ($accounting ? 1 : 0), 'Header filters, data, expanded payment details and page totals align across seven result variants');
+			checkMatchBankView($span === 9 + ($accounting ? 1 : 0), 'Header filters, data, expanded payment details and page totals align across seven result variants');
 		}
 	}
 }
@@ -397,7 +413,7 @@ checkMatchBankView(kreataxmatchDecimalAdd('0.1', '0.2') === '0.30000000' && krea
 checkMatchBankView(kreataxmatchDecimalAdd(0.00000001, '1') === '1.00000001' && kreataxmatchDecimalAdd('1e-8', '-1E-8') === '0.00000000', 'Totals accept tiny float and scientific-notation numeric inputs');
 checkMatchBankView(kreataxmatchDecimalAdd('0.12345678', '1e-8') === '0.12345679' && kreataxmatchDecimalAdd('999999999999999.12345678', '0.00000001') === '999999999999999.12345679', 'Scientific normalization preserves eight decimal places in existing decimal source strings');
 list($portugueseHtml) = renderMatchBankView(true, true, false, 0, 'pt_PT');
-checkMatchBankView(strpos($portugueseHtml, '>Ações</th>') !== false, 'The report uses an explicit Portuguese Actions heading rather than the native calendar Events translation');
+checkMatchBankView(strpos($portugueseHtml, '>Ações</th>') === false, 'The consultation report has no Actions column');
 checkMatchBankView(strpos($portugueseHtml, 'Reconciliação bancária (EUR)') !== false && strpos($portugueseHtml, 'Pagamentos por reconciliar') !== false && strpos($portugueseHtml, 'Requer atenção') !== false, 'Portuguese bank report labels are translated');
 checkMatchBankView(strpos($portugueseHtml, '<title>' . $langs->trans('KreaTaxMatchBankReportTitle') . '</title>') !== false, 'Separate report title is translated in European Portuguese');
 list($fiscalOnlyHtml, $fiscalOnlyIds) = renderMatchBankView(false, true, false, 0, 'en_US', false);

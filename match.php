@@ -225,9 +225,14 @@ if ($searchView !== 'all') {
 	$param .= '&search_view='         . urlencode($searchView);
 }
 
-$service  = new KreaTaxMatchService($db);
+// The separate report accepts consultation and export only, even for writers.
+if ($isBankReconciliationReport && !in_array($action, array('', 'view', 'export_csv'), true)) {
+	accessforbidden();
+}
+
+$service  = new KreaTaxMatchService($db, $isBankReconciliationReport);
 $matcher  = new KreaTaxMatchMatcher();
-$canWrite = $user->hasRight('kreatax', 'match', 'write');
+$canWrite = !$isBankReconciliationReport && $user->hasRight('kreatax', 'match', 'write');
 $showAccountingColumn = (getDolGlobalInt('KREATAXMATCH_ENABLE_ACCOUNTING_COLUMN', 1) > 0);
 $canReadBankSupplierInvoices = getDolGlobalString('MAIN_USE_NEW_SUPPLIERMOD')
 	? $user->hasRight('supplier_invoice', 'lire') : $user->hasRight('fournisseur', 'facture', 'lire');
@@ -1217,17 +1222,16 @@ if ($showBankReconciliationColumns) {
 .mod-kreatax.page-dashboard.krea-bank-report .krea-bank-view-filter { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .mod-kreatax.page-dashboard.krea-bank-report .krea-bank-view-filter select { max-width: 100%; margin: 0; }
 .mod-kreatax.page-dashboard.krea-bank-report .krea-fiscal-badge { margin-top: 5px; }
-.mod-kreatax.page-dashboard.krea-bank-report .krea-match-table.krea-with-bank-reconciliation { min-width: 1280px; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-match-table.krea-with-bank-reconciliation { min-width: 1120px; }
 .mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-toggle { width: 2%; }
-.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-at-doc { width: 11%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-at-doc,
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-invoice { width: 12%; }
 .mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-supplier,
-.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-bank-status,
-.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-bank-evidence { width: 12%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-bank-evidence { width: 15%; }
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-bank-status { width: 16%; }
 .mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-date,
-.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-amount { width: 7%; }
-.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-invoice,
+.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-amount,
 .mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-note { width: 8%; }
-.mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-action { width: 17%; }
 .mod-kreatax.page-dashboard.krea-bank-report .krea-with-bank-reconciliation col.krea-col-sent { width: 4%; }
 @media (max-width: 700px) {
 	.mod-kreatax.page-dashboard.krea-bank-report .krea-bank-controls { align-items: flex-start; flex-direction: column; }
@@ -1390,7 +1394,9 @@ if ($listReady) {
 	print '<col class="krea-col-amount">';
 	print '<col class="krea-col-invoice">';
 	}
-	print '<col class="krea-col-action">';
+	if (!$isBankReconciliationReport) {
+		print '<col class="krea-col-action">';
+	}
 	if ($showAccountingColumn) {
 		print '<col class="krea-col-sent">';
 	}
@@ -1471,8 +1477,10 @@ if ($listReady) {
 		print '<input class="flat minwidth100" type="text" name="search_dol_ref" value="' . dol_escape_htmltag($searchDolRef) . '" placeholder="' . dol_escape_htmltag($langs->trans('SupplierInvoice')) . '" form="searchFormList">';
 		print '</td>';
 	}
-		// Action: no direct filter
-		print '<td class="liste_titre">&nbsp;</td>';
+		// Editing actions belong only to the original fiscal workspace.
+		if (!$isBankReconciliationReport) {
+			print '<td class="liste_titre">&nbsp;</td>';
+		}
 		if ($showAccountingColumn) {
 			// Col 10 – Accountant checkbox: filterable only in the bank report
 			if ($showBankReconciliationColumns) {
@@ -1520,7 +1528,9 @@ if ($listReady) {
 			print_liste_field_titre($langs->trans('AmountTTC') . ' (AT)',       $_SERVER['PHP_SELF'], 'at_amount',      '', $param, 'class="right"', $sortfield, $sortorder);
 			print_liste_field_titre($langs->trans('SupplierInvoice'),           $_SERVER['PHP_SELF'], 'dol_ref',        '', $param, '',              $sortfield, $sortorder);
 		}
-		print_liste_field_titre($langs->trans($showBankReconciliationColumns ? 'KreaTaxMatchActions' : 'Action'), '', '', '', '', 'class="center"');
+		if (!$isBankReconciliationReport) {
+			print_liste_field_titre($langs->trans('Action'), '', '', '', '', 'class="center"');
+		}
 		if ($showAccountingColumn) {
 			print_liste_field_titre($langs->trans('KreaTaxMatchSentToAccountant'), '',             '',               '', '',     'class="center"');
 		}
@@ -1646,76 +1656,78 @@ if ($listReady) {
 			$noteEditorId = 'krea-note-editor-' . $documentRowId;
 			$noteViewerId = 'krea-note-view-' . $documentRowId;
 
-			// Col 9 – Action: per-row POST forms.
-			print '<td class="krea-action-cell">';
-			print '<div class="krea-action-row">';
+			if (!$isBankReconciliationReport) {
+				// Col 9 – Action: per-row POST forms.
+				print '<td class="krea-action-cell">';
+				print '<div class="krea-action-row">';
 
-			if ($canWrite && $documentRowId > 0 && !empty($manualOptions)) {
-				print '<form method="POST" action="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '" class="krea-action-form">';
-				print '<input type="hidden" name="token"           value="' . newToken() . '">';
-				print '<input type="hidden" name="action"          value="save_manual_match">';
-				print '<input type="hidden" name="mainmenu"        value="' . dol_escape_htmltag($mainmenu !== '' ? $mainmenu : 'billing') . '">';
-				print '<input type="hidden" name="leftmenu"        value="' . dol_escape_htmltag($leftmenu !== '' ? $leftmenu : 'kreataxmatch') . '">';
-				print '<input type="hidden" name="date_start"      value="' . dol_escape_htmltag($dateStart) . '">';
-				print '<input type="hidden" name="date_end"        value="' . dol_escape_htmltag($dateEnd) . '">';
-				print '<input type="hidden" name="page"            value="' . ((int) $page) . '">';
-				print '<input type="hidden" name="limit"           value="' . ((int) $limit) . '">';
-				print '<input type="hidden" name="sortfield"       value="' . dol_escape_htmltag($sortfield) . '">';
-				print '<input type="hidden" name="sortorder"       value="' . dol_escape_htmltag($sortorder) . '">';
-				print '<input type="hidden" name="search_status"   value="' . dol_escape_htmltag($searchStatus) . '">';
-				print '<input type="hidden" name="search_supplier" value="' . dol_escape_htmltag($searchSupplier) . '">';
-				print '<input type="hidden" name="search_vat"      value="' . dol_escape_htmltag($searchVat) . '">';
-				print '<input type="hidden" name="search_ref"      value="' . dol_escape_htmltag($searchRef) . '">';
-				print '<input type="hidden" name="search_amount"   value="' . dol_escape_htmltag($searchAmount) . '">';
-				print '<input type="hidden" name="search_dol_ref"  value="' . dol_escape_htmltag($searchDolRef) . '">';
-				print '<input type="hidden" name="search_note"     value="' . dol_escape_htmltag($searchNote) . '">';
-				print $bankStateInputs;
-				print '<input type="hidden" name="document_rowid"  value="' . $documentRowId . '">';
-				print '<input type="hidden" name="manual_note"     value="' . dol_escape_htmltag($manualNote) . '">';
-				print '<select class="flat krea-manual-match-select" name="invoice_rowid">';
-				if ($selectedInvoiceRowIdForAction <= 0) {
-					print '<option value="" selected></option>';
+				if ($canWrite && $documentRowId > 0 && !empty($manualOptions)) {
+					print '<form method="POST" action="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '" class="krea-action-form">';
+					print '<input type="hidden" name="token"           value="' . newToken() . '">';
+					print '<input type="hidden" name="action"          value="save_manual_match">';
+					print '<input type="hidden" name="mainmenu"        value="' . dol_escape_htmltag($mainmenu !== '' ? $mainmenu : 'billing') . '">';
+					print '<input type="hidden" name="leftmenu"        value="' . dol_escape_htmltag($leftmenu !== '' ? $leftmenu : 'kreataxmatch') . '">';
+					print '<input type="hidden" name="date_start"      value="' . dol_escape_htmltag($dateStart) . '">';
+					print '<input type="hidden" name="date_end"        value="' . dol_escape_htmltag($dateEnd) . '">';
+					print '<input type="hidden" name="page"            value="' . ((int) $page) . '">';
+					print '<input type="hidden" name="limit"           value="' . ((int) $limit) . '">';
+					print '<input type="hidden" name="sortfield"       value="' . dol_escape_htmltag($sortfield) . '">';
+					print '<input type="hidden" name="sortorder"       value="' . dol_escape_htmltag($sortorder) . '">';
+					print '<input type="hidden" name="search_status"   value="' . dol_escape_htmltag($searchStatus) . '">';
+					print '<input type="hidden" name="search_supplier" value="' . dol_escape_htmltag($searchSupplier) . '">';
+					print '<input type="hidden" name="search_vat"      value="' . dol_escape_htmltag($searchVat) . '">';
+					print '<input type="hidden" name="search_ref"      value="' . dol_escape_htmltag($searchRef) . '">';
+					print '<input type="hidden" name="search_amount"   value="' . dol_escape_htmltag($searchAmount) . '">';
+					print '<input type="hidden" name="search_dol_ref"  value="' . dol_escape_htmltag($searchDolRef) . '">';
+					print '<input type="hidden" name="search_note"     value="' . dol_escape_htmltag($searchNote) . '">';
+					print $bankStateInputs;
+					print '<input type="hidden" name="document_rowid"  value="' . $documentRowId . '">';
+					print '<input type="hidden" name="manual_note"     value="' . dol_escape_htmltag($manualNote) . '">';
+					print '<select class="flat krea-manual-match-select" name="invoice_rowid">';
+					if ($selectedInvoiceRowIdForAction <= 0) {
+						print '<option value="" selected></option>';
+					}
+					foreach ($manualOptions as $optionInvoiceId => $optionLabel) {
+						$selected = ((int) $optionInvoiceId === $selectedInvoiceRowIdForAction) ? ' selected' : '';
+						print '<option value="' . ((int) $optionInvoiceId) . '"' . $selected . '>' . dol_escape_htmltag((string) $optionLabel) . '</option>';
+					}
+					print '</select>';
+					print '<button type="submit" class="krea-inline-icon-btn" title="' . dol_escape_htmltag($langs->trans('Save')) . '"><span class="fas fa-save"></span></button>';
+					print '</form>';
 				}
-				foreach ($manualOptions as $optionInvoiceId => $optionLabel) {
-					$selected = ((int) $optionInvoiceId === $selectedInvoiceRowIdForAction) ? ' selected' : '';
-					print '<option value="' . ((int) $optionInvoiceId) . '"' . $selected . '>' . dol_escape_htmltag((string) $optionLabel) . '</option>';
+
+				if ($canWrite && $manualMatch && $documentRowId > 0) {
+					print '<form method="POST" action="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '" class="krea-action-delete-form">';
+					print '<input type="hidden" name="token"           value="' . newToken() . '">';
+					print '<input type="hidden" name="action"          value="delete_manual_match">';
+					print '<input type="hidden" name="mainmenu"        value="' . dol_escape_htmltag($mainmenu !== '' ? $mainmenu : 'billing') . '">';
+					print '<input type="hidden" name="leftmenu"        value="' . dol_escape_htmltag($leftmenu !== '' ? $leftmenu : 'kreataxmatch') . '">';
+					print '<input type="hidden" name="date_start"      value="' . dol_escape_htmltag($dateStart) . '">';
+					print '<input type="hidden" name="date_end"        value="' . dol_escape_htmltag($dateEnd) . '">';
+					print '<input type="hidden" name="page"            value="' . ((int) $page) . '">';
+					print '<input type="hidden" name="limit"           value="' . ((int) $limit) . '">';
+					print '<input type="hidden" name="sortfield"       value="' . dol_escape_htmltag($sortfield) . '">';
+					print '<input type="hidden" name="sortorder"       value="' . dol_escape_htmltag($sortorder) . '">';
+					print '<input type="hidden" name="search_status"   value="' . dol_escape_htmltag($searchStatus) . '">';
+					print '<input type="hidden" name="search_supplier" value="' . dol_escape_htmltag($searchSupplier) . '">';
+					print '<input type="hidden" name="search_vat"      value="' . dol_escape_htmltag($searchVat) . '">';
+					print '<input type="hidden" name="search_ref"      value="' . dol_escape_htmltag($searchRef) . '">';
+					print '<input type="hidden" name="search_amount"   value="' . dol_escape_htmltag($searchAmount) . '">';
+					print '<input type="hidden" name="search_dol_ref"  value="' . dol_escape_htmltag($searchDolRef) . '">';
+					print '<input type="hidden" name="search_note"     value="' . dol_escape_htmltag($searchNote) . '">';
+					print $bankStateInputs;
+					print '<input type="hidden" name="document_rowid"  value="' . $documentRowId . '">';
+					print '<button type="submit" class="krea-inline-icon-btn krea-danger" title="' . dol_escape_htmltag($langs->trans('Delete')) . '"><span class="fas fa-trash-alt"></span></button>';
+					print '</form>';
 				}
-				print '</select>';
-				print '<button type="submit" class="krea-inline-icon-btn" title="' . dol_escape_htmltag($langs->trans('Save')) . '"><span class="fas fa-save"></span></button>';
-				print '</form>';
-			}
 
-			if ($canWrite && $manualMatch && $documentRowId > 0) {
-				print '<form method="POST" action="' . dol_escape_htmltag($_SERVER['PHP_SELF']) . '" class="krea-action-delete-form">';
-				print '<input type="hidden" name="token"           value="' . newToken() . '">';
-				print '<input type="hidden" name="action"          value="delete_manual_match">';
-				print '<input type="hidden" name="mainmenu"        value="' . dol_escape_htmltag($mainmenu !== '' ? $mainmenu : 'billing') . '">';
-				print '<input type="hidden" name="leftmenu"        value="' . dol_escape_htmltag($leftmenu !== '' ? $leftmenu : 'kreataxmatch') . '">';
-				print '<input type="hidden" name="date_start"      value="' . dol_escape_htmltag($dateStart) . '">';
-				print '<input type="hidden" name="date_end"        value="' . dol_escape_htmltag($dateEnd) . '">';
-				print '<input type="hidden" name="page"            value="' . ((int) $page) . '">';
-				print '<input type="hidden" name="limit"           value="' . ((int) $limit) . '">';
-				print '<input type="hidden" name="sortfield"       value="' . dol_escape_htmltag($sortfield) . '">';
-				print '<input type="hidden" name="sortorder"       value="' . dol_escape_htmltag($sortorder) . '">';
-				print '<input type="hidden" name="search_status"   value="' . dol_escape_htmltag($searchStatus) . '">';
-				print '<input type="hidden" name="search_supplier" value="' . dol_escape_htmltag($searchSupplier) . '">';
-				print '<input type="hidden" name="search_vat"      value="' . dol_escape_htmltag($searchVat) . '">';
-				print '<input type="hidden" name="search_ref"      value="' . dol_escape_htmltag($searchRef) . '">';
-				print '<input type="hidden" name="search_amount"   value="' . dol_escape_htmltag($searchAmount) . '">';
-				print '<input type="hidden" name="search_dol_ref"  value="' . dol_escape_htmltag($searchDolRef) . '">';
-				print '<input type="hidden" name="search_note"     value="' . dol_escape_htmltag($searchNote) . '">';
-				print $bankStateInputs;
-				print '<input type="hidden" name="document_rowid"  value="' . $documentRowId . '">';
-				print '<button type="submit" class="krea-inline-icon-btn krea-danger" title="' . dol_escape_htmltag($langs->trans('Delete')) . '"><span class="fas fa-trash-alt"></span></button>';
-				print '</form>';
-			}
+				if ((!$canWrite || empty($manualOptions)) && !$manualMatch) {
+					print '<span class="opacitymedium">-</span>';
+				}
 
-			if ((!$canWrite || empty($manualOptions)) && !$manualMatch) {
-				print '<span class="opacitymedium">-</span>';
+				print '</div>';
+				print '</td>';
 			}
-
-			print '</div>';
-			print '</td>';
 
 			if ($showAccountingColumn) {
 				// Col 10 – Sent to accountant
@@ -1804,7 +1816,7 @@ if ($listReady) {
 			print '</tr>';
 			if ($bankDetailId !== '') {
 				print '<tr id="' . $bankDetailId . '" class="krea-bank-detail-row nooddeven" hidden>';
-				print '<td colspan="' . (10 + ($showAccountingColumn ? 1 : 0)) . '">' . kreataxmatchBankPaymentsTable($bankProjection) . '</td>';
+				print '<td colspan="' . (9 + ($showAccountingColumn ? 1 : 0)) . '">' . kreataxmatchBankPaymentsTable($bankProjection) . '</td>';
 				print '</tr>';
 			}
 	}
@@ -1838,7 +1850,7 @@ if ($listReady) {
 				. '<span class="nowraponall">' . dol_escape_htmltag($langs->trans('KreaTaxMatchBankPendingShort')) . ' ' . price($pagePending, 0, $langs, 1, 2, 2) . '</span>'
 				. '</div></td>';
 		}
-		print '<td colspan="' . (3 + ($showAccountingColumn ? 1 : 0)) . '"></td>';
+		print '<td colspan="' . (2 + ($showAccountingColumn ? 1 : 0)) . '"></td>';
 		print '</tr>';
 	}
 
